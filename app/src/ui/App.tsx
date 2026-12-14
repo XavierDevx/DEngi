@@ -1,19 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cargarContenidoPublicado, type ContenidoCompilado, type EjercicioContenido } from '../content';
+import {
+  actualizarRacha,
+  dominioConcepto,
+  formatearFechaDiaUtc,
+  necesitaRecordatorioExportacion,
+  revisar,
+  sesionDeHoy,
+  type Calificacion,
+  type EstadoItem,
+  type ItemEstudio,
+} from '../domain';
 import { runSqlSmoke as defaultRunSqlSmoke } from '../engines/duckdbSmoke';
-import { PYODIDE_VERSION, runPythonSmoke as defaultRunPythonSmoke } from '../engines/pyodideSmoke';
-import type { SmokeEngines, SmokeRunResult } from '../engines/types';
-import { BrandLogo } from './components/BrandLogo';
+import { runPythonSmoke as defaultRunPythonSmoke } from '../engines/pyodideSmoke';
+import type { SmokeEngines } from '../engines/types';
+import {
+  abrirAlmacen,
+  deserializarEstado,
+  exportar,
+  importar,
+  type Almacen,
+  type MetadatosUsuario,
+  type RegistroApunte,
+} from '../storage';
+import { AppHeader, type AppView } from './components/AppHeader';
+import { BackupPanel } from './components/BackupPanel';
+import { ConceptDagMap } from './components/ConceptDagMap';
+import { DailySessionView, type ItemColaSesion } from './components/DailySessionView';
+import { NotesView } from './components/NotesView';
+import { WasmDiagnosticsView } from './components/WasmDiagnosticsView';
 import { applyTheme, getInitialTheme, subscribeThemeSync, toggleTheme, type ThemeMode } from './theme';
 import styles from './App.module.css';
 
-type ConsoleState =
-  | { status: 'idle' }
-  | { status: 'running' }
-  | { status: 'pass'; result: SmokeRunResult }
-  | { status: 'error'; message: string };
-
 interface AppProps {
   engines?: SmokeEngines;
+  contenidoInicial?: ContenidoCompilado;
+  initialView?: AppView;
 }
 
 const defaultEngines: SmokeEngines = {
@@ -21,10 +43,101 @@ const defaultEngines: SmokeEngines = {
   runPythonSmoke: defaultRunPythonSmoke,
 };
 
-export function App({ engines = defaultEngines }: AppProps) {
+const META_VACIA: MetadatosUsuario = {
+  fechasSesion: [],
+  ultimaExportacion: null,
+  disparadorHabito: '',
+};
+
+function construirColaDiaria(
+  contenido: ContenidoCompilado,
+  estados: Map<string, EstadoItem>,
+  ahora: Date,
+): ItemColaSesion[] {
+  const preguntas = contenido.ejercicios.filter((e) => e.tipo === 'pregunta');
+  const ejerciciosPorId = new Map(preguntas.map((e) => [e.id, e]));
+  const items: ItemEstudio[] = preguntas.map((e) => ({
+    id: e.id,
+    conceptoId: e.concepto,
+    tipo: e.tipo,
+  }));
+
+  const sesion = sesionDeHoy(
+    {
+      conceptos: contenido.conceptos,
+      items,
+      estados,
+    },
+    ahora,
+  );
+
+  const cola: ItemColaSesion[] = [];
+  for (const item of sesion.repasos) {
+    const ej = ejerciciosPorId.get(item.id);
+    if (ej) cola.push({ ejercicio: ej, categoria: 'Repaso' });
+  }
+  for (const item of sesion.nuevos) {
+    const ej = ejerciciosPorId.get(item.id);
+    if (ej) cola.push({ ejercicio: ej, categoria: 'Nuevo' });
+  }
+  return cola;
+}
+
+function construirRondaExtra(
+  contenido: ContenidoCompilado,
+  estados: Map<string, EstadoItem>,
+): ItemColaSesion[] {
+  const preguntas = contenido.ejercicios.filter((e) => e.tipo === 'pregunta');
+  const noVistas: EjercicioContenido[] = [];
+  const vistas: EjercicioContenido[] = [];
+
+  for (const ej of preguntas) {
+    if (!estados.has(ej.id)) {
+      noVistas.push(ej);
+    } else {
+      vistas.push(ej);
+    }
+  }
+
+  const ordenadas = [...noVistas, ...vistas].slice(0, 6);
+  return ordenadas.map((ejercicio) => ({
+    ejercicio,
+    categoria: estados.has(ejercicio.id) ? 'Práctica extra' : 'Nuevo',
+  }));
+}
+
+function descargarJson(nombreArchivo: string, contenido: string): void {
+  const blob = new Blob([contenido], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nombreArchivo;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function App({ engines, contenidoInicial, initialView }: AppProps) {
+  const resolvedEngines = engines ?? defaultEngines;
+  const resolvedInitialView: AppView = initialView ?? (engines ? 'diagnostico' : 'sesion');
+
+  const contenido = useMemo(
+    () => contenidoInicial ?? cargarContenidoPublicado(),
+    [contenidoInicial],
+  );
+
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
-  const [sqlState, setSqlState] = useState<ConsoleState>({ status: 'idle' });
-  const [pyState, setPyState] = useState<ConsoleState>({ status: 'idle' });
+  const [activeView, setActiveView] = useState<AppView>(resolvedInitialView);
+  const [backupOpen, setBackupOpen] = useState(false);
+
+  const almacenRef = useRef<Almacen | null>(null);
+  const [errorAlmacen, setErrorAlmacen] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(resolvedInitialView !== 'diagnostico');
+
+  const [estados, setEstados] = useState<Map<string, EstadoItem>>(() => new Map());
+  const [apuntes, setApuntes] = useState<RegistroApunte[]>([]);
+  const [meta, setMeta] = useState<MetadatosUsuario>(META_VACIA);
+  const [colaSesion, setColaSesion] = useState<ItemColaSesion[]>([]);
+  const [completadosHoy, setCompletadosHoy] = useState(0);
 
   useEffect(() => {
     applyTheme(theme);
@@ -32,155 +145,244 @@ export function App({ engines = defaultEngines }: AppProps) {
 
   useEffect(() => subscribeThemeSync(setTheme), []);
 
-  const handleRunSql = async () => {
-    setSqlState({ status: 'running' });
-    try {
-      const result = await engines.runSqlSmoke();
-      setSqlState({ status: 'pass', result });
-    } catch (err) {
-      setSqlState({
-        status: 'error',
-        message: err instanceof Error ? err.message : String(err),
+  const recargarDesdeAlmacen = useCallback(
+    async (db: Almacen, reconstruirCola: boolean) => {
+      const [listaEstados, listaApuntes, metaUsuario] = await Promise.all([
+        db.listarEstados(),
+        db.listarApuntes(),
+        db.obtenerMeta(),
+      ]);
+      const mapaEstados = new Map<string, EstadoItem>();
+      for (const reg of listaEstados) {
+        mapaEstados.set(reg.id, deserializarEstado(reg.estado));
+      }
+      setEstados(mapaEstados);
+      setApuntes(listaApuntes);
+      setMeta(metaUsuario);
+      if (reconstruirCola) {
+        setColaSesion(construirColaDiaria(contenido, mapaEstados, new Date()));
+      }
+    },
+    [contenido],
+  );
+
+  useEffect(() => {
+    if (resolvedInitialView === 'diagnostico' && engines) {
+      return;
+    }
+
+    let cancelado = false;
+    void abrirAlmacen()
+      .then(async (db) => {
+        if (cancelado) {
+          await db.cerrar();
+          return;
+        }
+        almacenRef.current = db;
+        await recargarDesdeAlmacen(db, true);
+        if (!cancelado) {
+          setCargando(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelado) {
+          setErrorAlmacen(err instanceof Error ? err.message : String(err));
+          setColaSesion(construirColaDiaria(contenido, new Map(), new Date()));
+          setCargando(false);
+        }
+      });
+
+    return () => {
+      cancelado = true;
+      if (almacenRef.current) {
+        void almacenRef.current.cerrar();
+        almacenRef.current = null;
+      }
+    };
+  }, [contenido, engines, recargarDesdeAlmacen, resolvedInitialView]);
+
+  const conceptosPorId = useMemo(
+    () => new Map(contenido.conceptos.map((c) => [c.id, c])),
+    [contenido.conceptos],
+  );
+
+  const apuntesPorConcepto = useMemo(
+    () => new Map(apuntes.map((a) => [a.conceptoId, a.contenido])),
+    [apuntes],
+  );
+
+  const dominiosPorConcepto = useMemo(() => {
+    const ahora = new Date();
+    const mapa = new Map<string, number>();
+    for (const concepto of contenido.conceptos) {
+      const ids = contenido.ejercicios
+        .filter((e) => e.concepto === concepto.id && e.tipo === 'pregunta')
+        .map((e) => e.id);
+      mapa.set(concepto.id, dominioConcepto(ids, estados, ahora));
+    }
+    return mapa;
+  }, [contenido.conceptos, contenido.ejercicios, estados]);
+
+  const racha = useMemo(() => actualizarRacha(meta.fechasSesion, new Date()), [meta.fechasSesion]);
+
+  const mostrarRecordatorioExportacion = useMemo(
+    () => necesitaRecordatorioExportacion(meta.ultimaExportacion, new Date()),
+    [meta.ultimaExportacion],
+  );
+
+  const handleCalificar = async (ejercicioId: string, nota: Calificacion) => {
+    const ahora = new Date();
+    const estadoPrevio = estados.get(ejercicioId) ?? null;
+    const nuevoEstado = revisar(estadoPrevio, nota, ahora);
+
+    const siguienteEstados = new Map(estados);
+    siguienteEstados.set(ejercicioId, nuevoEstado);
+    setEstados(siguienteEstados);
+    setCompletadosHoy((prev) => prev + 1);
+
+    const fechaHoy = formatearFechaDiaUtc(ahora);
+    if (almacenRef.current) {
+      await almacenRef.current.guardarEstadoItem(ejercicioId, nuevoEstado);
+      const nuevaMeta = await almacenRef.current.registrarSesionHoy(fechaHoy);
+      setMeta(nuevaMeta);
+    } else {
+      setMeta((prev) => ({
+        ...prev,
+        fechasSesion: Array.from(new Set([...prev.fechasSesion, fechaHoy])).sort(),
+      }));
+    }
+  };
+
+  const handleGuardarApunte = async (conceptoId: string, contenidoApunte: string) => {
+    const ahora = new Date();
+    if (almacenRef.current) {
+      await almacenRef.current.guardarApunte(conceptoId, contenidoApunte, ahora);
+      const actualizados = await almacenRef.current.listarApuntes();
+      setApuntes(actualizados);
+    } else {
+      setApuntes((prev) => {
+        const resto = prev.filter((a) => a.conceptoId !== conceptoId);
+        return [
+          ...resto,
+          { conceptoId, contenido: contenidoApunte, actualizadoEn: ahora.toISOString() },
+        ].sort((a, b) => a.conceptoId.localeCompare(b.conceptoId));
       });
     }
   };
 
-  const handleRunPython = async () => {
-    setPyState({ status: 'running' });
-    try {
-      const result = await engines.runPythonSmoke();
-      setPyState({ status: 'pass', result });
-    } catch (err) {
-      setPyState({
-        status: 'error',
-        message: err instanceof Error ? err.message : String(err),
-      });
+  const handleGuardarHabito = async (texto: string) => {
+    const nuevaMeta: MetadatosUsuario = { ...meta, disparadorHabito: texto };
+    setMeta(nuevaMeta);
+    if (almacenRef.current) {
+      await almacenRef.current.guardarMeta(nuevaMeta);
     }
   };
 
-  const renderConsole = (state: ConsoleState, testId: string, idleHint: string) => {
-    const classNames = [
-      styles.console,
-      state.status === 'running' ? styles.consoleRunning : '',
-      state.status === 'pass' ? styles.consolePass : '',
-      state.status === 'error' ? styles.consoleError : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
+  const handleExportar = async () => {
+    const db = almacenRef.current;
+    if (!db) {
+      throw new Error('IndexedDB no está disponible para exportar.');
+    }
+    const ahora = new Date();
+    const respaldo = await exportar(db, ahora);
+    const fecha = formatearFechaDiaUtc(ahora);
+    descargarJson(`dengi-progreso-${fecha}.json`, `${JSON.stringify(respaldo, null, 2)}\n`);
+    const nuevaMeta = await db.registrarExportacion(ahora);
+    setMeta(nuevaMeta);
+  };
 
-    return (
-      <div className={classNames} data-testid={testId} role="status" aria-live="polite">
-        {state.status === 'idle' && <span className={styles.mutedLine}>{idleHint}</span>}
-        {state.status === 'running' && (
-          <span className={styles.metaLine}>Inicializando motor WASM bajo demanda...</span>
-        )}
-        {state.status === 'pass' && (
-          <>
-            <div>
-              <span className={styles.passTag}>[PASS]</span> Resultado:{' '}
-              <strong>{state.result.value}</strong>
-            </div>
-            <div className={styles.metaLine}>
-              Motor: {state.result.engineLabel} · init: {state.result.initMs} ms · exec:{' '}
-              {state.result.execMs} ms
-            </div>
-            {state.result.detail && <div className={styles.metaLine}>{state.result.detail}</div>}
-          </>
-        )}
-        {state.status === 'error' && (
-          <>
-            <div>
-              <span className={styles.errorTag}>[ERROR]</span> {state.message}
-            </div>
-            <div className={styles.metaLine}>
-              Revisa la pestaña Network/Console de DevTools para verificar cabeceras HTTP o CORS.
-            </div>
-          </>
-        )}
-      </div>
-    );
+  const handleImportar = async (contenidoJson: string) => {
+    const db = almacenRef.current;
+    if (!db) {
+      throw new Error('IndexedDB no está disponible para importar.');
+    }
+    await importar(db, contenidoJson);
+    await recargarDesdeAlmacen(db, true);
+  };
+
+  const handleIniciarRondaExtra = () => {
+    setColaSesion(construirRondaExtra(contenido, estados));
   };
 
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
-        <div className={styles.brandGroup}>
-          <BrandLogo height={30} />
-          <span className={styles.phaseBadge}>FASE 0 · SMOKE TEST</span>
-        </div>
-        <button
-          type="button"
-          className={styles.themeButton}
-          onClick={() => setTheme((curr) => toggleTheme(curr))}
-          aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+      <AppHeader
+        activeView={activeView}
+        onSelectView={setActiveView}
+        racha={racha}
+        mostrarRecordatorioExportacion={mostrarRecordatorioExportacion}
+        onToggleBackup={() => setBackupOpen((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={() => setTheme((curr) => toggleTheme(curr))}
+      />
+
+      {errorAlmacen && (
+        <div
+          role="alert"
+          style={{
+            padding: '0.75rem 1.25rem',
+            borderBottom: '1px solid var(--brand-crimson)',
+            background: 'color-mix(in srgb, var(--brand-crimson) 12%, var(--bg-canvas))',
+            color: 'var(--brand-crimson)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.84rem',
+          }}
         >
-          {theme === 'dark' ? 'Tema: Dark' : 'Tema: Light'}
-        </button>
-      </header>
+          [ERROR] {errorAlmacen}
+        </div>
+      )}
 
-      <main className={styles.main}>
-        <section className={styles.intro}>
-          <h1 className={styles.title}>Verificación de Motores WebAssembly en GitHub Pages</h1>
-          <p className={styles.subtitle}>
-            Ambos motores se cargan bajo demanda al pulsar cada botón. Usa esta página en{' '}
-            <code>/DEngi/</code> para comprobar ejecución sin cabeceras COOP/COEP y registrar peso y
-            tiempo de carga en <code>AGENTS.md</code> y <code>CLAUDE.md</code>.
-          </p>
-        </section>
+      {backupOpen && (
+        <BackupPanel
+          ultimaExportacion={meta.ultimaExportacion}
+          mostrarRecordatorio={mostrarRecordatorioExportacion}
+          onExportar={handleExportar}
+          onImportar={handleImportar}
+          onClose={() => setBackupOpen(false)}
+        />
+      )}
 
-        <section className={styles.grid}>
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h2>SQL Engine</h2>
-              <span className={styles.stackBadgeSql}>DuckDB WASM</span>
-            </div>
-            <div className={styles.panelBody}>
-              <pre className={styles.snippet}>SELECT 42 AS resultado;</pre>
-              <button
-                type="button"
-                className={styles.runButtonSql}
-                onClick={() => void handleRunSql()}
-                disabled={sqlState.status === 'running'}
-              >
-                Ejecutar SELECT 42
-              </button>
-              {renderConsole(
-                sqlState,
-                'sql-console',
-                'Pendiente de ejecución. DuckDB WASM no se descarga hasta pulsar el botón.',
-              )}
-            </div>
-          </article>
+      <main>
+        {activeView === 'diagnostico' && <WasmDiagnosticsView engines={resolvedEngines} />}
 
-          <article className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <h2>Python Engine</h2>
-              <span className={styles.stackBadgePython}>Pyodide v{PYODIDE_VERSION}</span>
+        {activeView === 'sesion' &&
+          (cargando ? (
+            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+              Cargando sesión de hoy...
             </div>
-            <div className={styles.panelBody}>
-              <pre className={styles.snippet}>1 + 1</pre>
-              <button
-                type="button"
-                className={styles.runButtonPython}
-                onClick={() => void handleRunPython()}
-                disabled={pyState.status === 'running'}
-              >
-                Ejecutar 1 + 1
-              </button>
-              {renderConsole(
-                pyState,
-                'python-console',
-                'Pendiente de ejecución. Pyodide se inicia en Web Worker desde jsDelivr al pulsar.',
-              )}
-            </div>
-          </article>
-        </section>
+          ) : (
+            <DailySessionView
+              cola={colaSesion}
+              conceptosPorId={conceptosPorId}
+              dominiosPorConcepto={dominiosPorConcepto}
+              apuntesPorConcepto={apuntesPorConcepto}
+              racha={racha}
+              completadosHoy={completadosHoy}
+              disparadorHabito={meta.disparadorHabito}
+              onCalificar={handleCalificar}
+              onGuardarApunte={handleGuardarApunte}
+              onGuardarHabito={handleGuardarHabito}
+              onIniciarRondaExtra={handleIniciarRondaExtra}
+              onIrAlMapa={() => setActiveView('mapa')}
+            />
+          ))}
 
-        <aside className={styles.footerNote}>
-          <strong>Criterio de Fase 0:</strong> ambos botones deben devolver <code>[PASS]</code>{' '}
-          (<code>42</code> y <code>2</code>) en la URL pública desplegada por GitHub Actions antes
-          de iniciar la Fase 1 (motor de dominio).
-        </aside>
+        {activeView === 'mapa' && (
+          <ConceptDagMap
+            conceptos={contenido.conceptos}
+            ejercicios={contenido.ejercicios}
+            estados={estados}
+            dominios={dominiosPorConcepto}
+          />
+        )}
+
+        {activeView === 'apuntes' && (
+          <NotesView
+            conceptos={contenido.conceptos}
+            apuntes={apuntes}
+            onGuardarApunte={handleGuardarApunte}
+          />
+        )}
       </main>
     </div>
   );
