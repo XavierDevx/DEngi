@@ -1,0 +1,230 @@
+.shell {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-canvas);
+}
+
+.header {
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.phaseBadge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.themeButton {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.themeButton:hover {
+  border-color: var(--border-focus);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.intro {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+
+.title {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panelHeader {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stackBadgeSql,
+.stackBadgePython {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid currentColor;
+}
+
+.stackBadgeSql {
+  color: var(--stack-sql);
+}
+
+.stackBadgePython {
+  color: var(--stack-python);
+}
+
+.panelBody {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.snippet {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.runButtonSql,
+.runButtonPython {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.runButtonSql {
+  background-color: var(--brand-cyan);
+  color: #0B0F19;
+}
+
+.runButtonPython {
+  background-color: var(--brand-green);
+  color: #0B0F19;
+}
+
+.runButtonSql:disabled,
+.runButtonPython:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.console {
+  position: relative;
+  min-height: 112px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.consoleRunning::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #00FF88, #00E5FF, #8B5CF6, #00FF88);
+  background-size: 200% 100%;
+  animation: dengi-running-bar 1.2s linear infinite;
+}
+
+.consolePass {
+  animation: dengi-pass-flash 300ms ease-out;
+}
+
+.consoleError {
+  border-color: var(--brand-crimson);
+}
+
+.passTag {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.errorTag {
+  color: var(--brand-crimson);
+  font-weight: 600;
+}
+
+.mutedLine {
+  color: var(--text-muted);
+}
+
+.metaLine {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.footerNote {
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-ai);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}

@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light;
+
+  /* Core Brand Accents */
+  --brand-green: #00FF88;
+  --brand-cyan: #00E5FF;
+  --brand-purple: #8B5CF6;
+  --brand-blue: #0284C7;
+  --brand-amber: #FF9900;
+  --brand-crimson: #F43F5E;
+
+  /* LIGHT MODE ([data-theme="light"]) */
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F1F5F9;
+  --border-subtle: #E2E8F0;
+  --border-focus: #00B4D8;
+
+  --text-primary: #0B0F19;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+
+  /* WCAG AA Accessible Accents for Light Backgrounds */
+  --accent-primary: #00A86B;
+  --accent-secondary: #0088CC;
+  --accent-ai: #7C3AED;
+
+  /* Semantic Stack Tokens (Light-safe text & icons) */
+  --stack-sql: #0088CC;
+  --stack-python: #00A86B;
+  --stack-cicd: #7C3AED;
+  --stack-docker: #0284C7;
+  --stack-aws: #C26A00;
+
+  /* Geometry */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Typography */
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* DARK MODE (Primary IDE Workspace) */
+  --bg-canvas: #0B0F19;
+  --bg-surface: #131926;
+  --bg-elevated: #1E2638;
+  --border-subtle: #263045;
+  --border-focus: #00E5FF;
+
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+
+  /* High-Visibility Neon Accents */
+  --accent-primary: #00FF88;
+  --accent-secondary: #00E5FF;
+  --accent-ai: #8B5CF6;
+
+  /* Semantic Stack Tokens */
+  --stack-sql: #00E5FF;
+  --stack-python: #00FF88;
+  --stack-cicd: #8B5CF6;
+  --stack-docker: #0284C7;
+  --stack-aws: #FF9900;
+}
