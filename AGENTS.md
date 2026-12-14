@@ -1,0 +1,54 @@
+---
+description: Reglas del proyecto DEngi, arquitectura por fases y protocolo de orquestación TDD entre Neon (desarrollo) e Hydrogen (pruebas).
+---
+
+# DEngi — Workspace Rules (`AGENTS.md`)
+
+Plataforma estática de estudio y refuerzo para Data Engineers (`SQL` • `Python` • `CI/CD` • `Docker` • `AWS`), desplegada en GitHub Pages bajo `/DEngi/`.
+
+- Plan base y criterios por fase: `docs/plan.md`
+- Plan técnico de implementación: `docs/implementation_plan.md`
+- Sistema de diseño e identidad visual: `dengi_brand_identity_ui_guidelines.md`
+
+## Orquestación de Roles (Neon + Hydrogen)
+- **Hydrogen (QA / TDD / Auditor de Fase):**
+  - Escribe primero las pruebas que describen el criterio de la tarea (fase **RED** en Vitest o Pytest).
+  - Audita el criterio de término al finalizar cada fase con evidencia real (salida de tests, `npm run build`, verificación en navegador vía Chrome DevTools y comprobación en la URL pública `/DEngi/`).
+  - Ninguna fase se marca cerrada sin evidencia ejecutada y registrada.
+- **Neon (Desarrollo / Arquitectura / UI):**
+  - Implementa el código mínimo y limpio para pasar las pruebas en **GREEN** siguiendo las skills locales en `.agents/skills/`.
+  - Realiza un commit atómico por tarea.
+  - Actualiza el bloque `## Estado` de `AGENTS.md` y `CLAUDE.md` solo tras validar la evidencia con Hydrogen.
+
+## Reglas Inquebrantables
+1. **Solo la fase vigente:** Nunca implementes pantallas, motores o contenido de fases posteriores. Si detectas una inconsistencia en el plan, detente y repórtala.
+2. **TDD estricto:** Primero la prueba que falla, luego la implementación, luego el commit de esa tarea.
+3. **Dominio puro (`app/src/domain/`):** Prohibido importar React, DOM, `window`, `localStorage` o IndexedDB. El reloj entra siempre como parámetro (`ahora: Date`).
+4. **Constantes configurables:** Todo parámetro marcado como provisorio vive en `app/src/domain/config.ts` (nunca valores mágicos dispersos).
+5. **Separación de contenido y privacidad:** El material de estudio vive exclusivamente en `content/` en palabras propias (cero copias de DataCamp u otras plataformas). Los apuntes personales viven solo en IndexedDB y archivos exportados por el usuario; nunca en Git.
+6. **Identidad visual DEngi:** Dark Mode por defecto (`data-theme="dark"` con selector Light/Dark persistente), CSS Modules + `tokens.css` nativo, `--accent-ai` (`#8B5CF6`/`#7C3AED`) exclusivo para pistas graduadas y explicaciones estáticas (v1 sin llamadas a IA en vivo), y contraste WCAG AA en modo claro (prohibido texto `#00FF88` sobre `#F8FAFC`).
+7. **Ruta base GitHub Pages:** `base: '/DEngi/'` en `app/vite.config.ts`.
+
+## Skills del Workspace (`.agents/skills/`)
+Activa la skill correspondiente antes de trabajar en su área:
+- `dengi-tdd-orchestrator`: Flujo Red → Green → Commit → Gate de fase entre Hydrogen y Neon.
+- `dengi-ui-design-system`: Tokens, contraste Light/Dark, layout Split-Pane, conectores DAG y micro-interacciones de consola.
+- `dengi-content-validator`: Compilación de contenido, datasets deterministas y validación `pytest tools/validate`.
+- `dengi-gh-pages-deploy`: Vite `/DEngi/`, DuckDB WASM/Pyodide sin requerir `SharedArrayBuffer`, GitHub Actions y contingencia Cloudflare Pages.
+
+## Comandos Estándar
+- App (`app/`): `npm run dev`, `npm test`, `npm run build`
+- Validador (raíz): `python3 -m pytest tools/validate`
+- Datasets (en `content/datasets/`): `python3 generar.py` y `python3 generar.py --semilla 2 --salida oculto`
+
+## Estado
+- Fase vigente: 0 (en progreso — pendiente verificación en URL pública de GitHub Pages)
+- Versiones fijadas: `node 24`, `react 19.3.1`, `react-dom 19.3.1`, `vite 6.4.6`, `typescript 5.9.3`, `vitest 3.2.7`, `@duckdb/duckdb-wasm 1.32.0`, `pyodide 314.0.8` (CDN jsDelivr)
+- Mediciones de DuckDB y Pyodide (peso y tiempo de carga): (pendiente medir en `https://xavierdevx.github.io/DEngi/`)
+- Pyodide propio o desde CDN: CDN oficial jsDelivr (versión fijada; confirmar tras medición en Fase 0, tarea 6)
+- Decisiones tomadas durante el desarrollo:
+  - 2026-12-14: Repositorio fijado como `XavierDevx/DEngi` con ruta base `/DEngi/`.
+  - 2026-12-14: Interfaz v1 100% estática; `--accent-ai` (`#8B5CF6`/`#7C3AED`) dedicado a Pistas Graduadas y Explicaciones.
+  - 2026-12-14: Dark Mode por defecto (`[data-theme="dark"]`) con CSS Modules + `tokens.css` nativo.
+  - 2026-12-14: Stack abierto confirmado: `idb`, `CodeMirror 6` modular y `Pyodide` fijado desde CDN `jsDelivr`.
+  - 2026-12-14: Gobernanza agéntica dual (`AGENTS.md` + `.agents/skills/` + `CLAUDE.md` sincronizado) para orquestar Neon (dev) e Hydrogen (QA).
