@@ -24,13 +24,17 @@ Trabaja solo la fase indicada por el usuario.
 - Comandos esperados: `npm run dev`, `npm test`, `npm run build` dentro de `app/`; `python3 -m pytest tools/validate` en la raíz.
 
 ## Estado
-- Fase vigente: 0 (en progreso — pendiente verificación en URL pública de GitHub Pages)
+- Fase vigente: 1 (Fase 0 cerrada con evidencia en `https://xavierdevx.github.io/DEngi/`)
 - Versiones fijadas: `node 24`, `react 19.3.1`, `react-dom 19.3.1`, `vite 6.4.6`, `typescript 5.9.3`, `vitest 3.2.7`, `@duckdb/duckdb-wasm 1.32.0`, `pyodide 314.0.8` (CDN jsDelivr)
-- Mediciones de DuckDB y Pyodide (peso y tiempo de carga): (pendiente medir en `https://xavierdevx.github.io/DEngi/`)
-- Pyodide propio o desde CDN: CDN oficial jsDelivr (versión fijada; confirmar tras medición en Fase 0, tarea 6)
+- Mediciones de DuckDB y Pyodide (peso y tiempo de carga):
+  - Carga inicial de página: `7` assets, `169,466` bytes (~165 KB transferidos).
+  - DuckDB WASM (`eh`): `8,079,481` bytes (~7.71 MB comprimidos; `duckdb-eh.wasm` 7.48 MB), `init: 2122 ms`, `exec: 60 ms` (`[PASS] 42`).
+  - Pyodide `v314.0.8` (Web Worker): `6,239,155` bytes (~5.95 MB comprimidos; `pyodide.asm.wasm` 3.44 MB + `python_stdlib.zip` 2.51 MB), `init: 2623 ms`, `exec: 1 ms` (`[PASS] 2`).
+- Pyodide propio o desde CDN: Confirmado **CDN oficial jsDelivr** (`v314.0.8`); GitHub Pages sirvió ambos motores sin COOP/COEP y con `0` errores de consola.
 - Decisiones tomadas durante el desarrollo:
   - 2026-12-14: Repositorio fijado como `XavierDevx/DEngi` con ruta base `/DEngi/`.
   - 2026-12-14: Interfaz v1 100% estática; `--accent-ai` (`#8B5CF6`/`#7C3AED`) dedicado a Pistas Graduadas y Explicaciones.
   - 2026-12-14: Dark Mode por defecto (`[data-theme="dark"]`) con CSS Modules + `tokens.css` nativo.
   - 2026-12-14: Stack abierto confirmado: `idb`, `CodeMirror 6` modular y `Pyodide` fijado desde CDN `jsDelivr`.
   - 2026-12-14: Gobernanza agéntica dual (`AGENTS.md` + `.agents/skills/` + `CLAUDE.md` sincronizado) para orquestar Neon (dev) e Hydrogen (QA).
+  - 2026-12-14: Fase 0 cerrada en GitHub Pages (`https://xavierdevx.github.io/DEngi/`) sin necesidad de migrar a Cloudflare Pages.
