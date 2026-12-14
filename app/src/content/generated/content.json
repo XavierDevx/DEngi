@@ -1,0 +1,309 @@
+{
+  "conceptos": [
+    {
+      "id": "p1-diccionarios",
+      "tema": "python",
+      "titulo": "Funciones y diccionarios",
+      "prerrequisitos": [],
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "cuerpo": "Borrador de ejemplo. Un diccionario asocia claves con valores; get(clave, 0) evita el error cuando la clave aún no existe."
+    },
+    {
+      "id": "s1-select-where",
+      "tema": "sql",
+      "titulo": "Seleccionar y filtrar filas",
+      "prerrequisitos": [],
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "cuerpo": "`SELECT` proyecta las columnas o expresiones que deseas devolver, mientras que `WHERE` filtra las filas antes de cualquier agregación.\n\nPuntos críticos en ingeniería de datos:\n- `NULL` representa un valor desconocido, no cero ni cadena vacía. Toda comparación con `=`, `<>` o `!=` frente a `NULL` evalúa a desconocido; usa siempre `IS NULL` o `IS NOT NULL`.\n- `COUNT(*)` cuenta filas completas, mientras que `COUNT(columna)` ignora las filas donde `columna` es `NULL`.\n- `WHERE` se evalúa lógicamente antes que `SELECT`, por lo que los alias creados en `SELECT` no siempre están disponibles en `WHERE` en SQL estándar.\n- Al combinar `AND` y `OR`, `AND` tiene mayor precedencia; usa paréntesis explícitos para evitar filtros silenciosamente incorrectos."
+    },
+    {
+      "id": "s2-joins",
+      "tema": "sql",
+      "titulo": "Combinar tablas con JOIN",
+      "prerrequisitos": [
+        "s1-select-where"
+      ],
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "cuerpo": "Borrador de ejemplo. Un JOIN interno descarta las filas sin pareja; un LEFT JOIN las conserva."
+    },
+    {
+      "id": "s3-cte-empates",
+      "tema": "sql",
+      "titulo": "CTE, agregación y manejo de empates",
+      "prerrequisitos": [
+        "s2-joins"
+      ],
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "cuerpo": "Borrador de ejemplo. Una CTE da nombre a un paso intermedio; un máximo puede alcanzarlo más de una fila."
+    }
+  ],
+  "ejercicios": [
+    {
+      "id": "p1-agrupar-001",
+      "concepto": "p1-diccionarios",
+      "tipo": "python",
+      "dificultad": 2,
+      "funcion": "total_por_cliente",
+      "codigo_inicial": "def total_por_cliente(pedidos):\n    ...",
+      "casos": [
+        {
+          "args": [
+            [
+              {
+                "cliente": "a",
+                "monto": 10
+              },
+              {
+                "cliente": "a",
+                "monto": 5
+              },
+              {
+                "cliente": "b",
+                "monto": 7
+              }
+            ]
+          ],
+          "esperado": {
+            "a": 15,
+            "b": 7
+          }
+        }
+      ],
+      "casos_ocultos": [
+        {
+          "args": [
+            []
+          ],
+          "esperado": {}
+        },
+        {
+          "args": [
+            [
+              {
+                "cliente": "z",
+                "monto": 0
+              }
+            ]
+          ],
+          "esperado": {
+            "z": 0
+          }
+        }
+      ],
+      "librerias": [],
+      "solucion_referencia": "def total_por_cliente(pedidos):\n    out = {}\n    for p in pedidos:\n        out[p[\"cliente\"]] = out.get(p[\"cliente\"], 0) + p[\"monto\"]\n    return out",
+      "pistas": [
+        "Necesitas un diccionario que acumule.",
+        "get(clave, 0) devuelve 0 si la clave no existe."
+      ],
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Escribe total_por_cliente(pedidos), que recibe una lista de diccionarios con las claves cliente y monto, y devuelve un diccionario con el total por cliente.",
+      "explicacion": "Se recorre la lista y se acumula en un diccionario. get con valor por defecto 0 evita tratar aparte la primera vez que aparece un cliente."
+    },
+    {
+      "id": "s1-select-where-001",
+      "concepto": "s1-select-where",
+      "tipo": "sql",
+      "dificultad": 1,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Los valores que faltan no son cadenas vacías.",
+        "Comparar con = no funciona con valores que faltan.",
+        "Usa IS NULL."
+      ],
+      "solucion_referencia": "SELECT id, nombre FROM clientes WHERE ciudad IS NULL",
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Lista el id y el nombre de los clientes que no tienen ciudad registrada.",
+      "explicacion": "Un valor que falta es NULL. Ninguna comparación con = o <> da verdadero con NULL, por eso hay que usar IS NULL."
+    },
+    {
+      "id": "s1-select-where-002",
+      "concepto": "s1-select-where",
+      "tipo": "pregunta",
+      "dificultad": 1,
+      "opciones": [
+        "COUNT(*) y COUNT(ciudad) siempre devuelven el mismo número.",
+        "COUNT(ciudad) excluye las filas donde ciudad es NULL.",
+        "COUNT(*) excluye las filas que tienen algún NULL en cualquier columna.",
+        "COUNT(ciudad) cuenta únicamente ciudades distintas."
+      ],
+      "correcta": 1,
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "pistas": [
+        "Piensa en qué representa NULL dentro de una columna específica.",
+        "COUNT(*) cuenta filas completas sin inspeccionar columnas individuales.",
+        "COUNT(columna) solo suma filas donde esa columna tiene un valor no nulo."
+      ],
+      "enunciado": "Sobre la tabla `clientes`, ¿qué diferencia real existe entre `COUNT(*)` y `COUNT(ciudad)` cuando hay clientes sin ciudad registrada?",
+      "explicacion": "`COUNT(*)` cuenta todas las filas del resultado sin importar si contienen valores `NULL`. En cambio, `COUNT(ciudad)` evalúa únicamente la columna `ciudad` y omite las filas donde su valor es `NULL`. Para contar ciudades únicas hace falta `COUNT(DISTINCT ciudad)`."
+    },
+    {
+      "id": "s1-select-where-003",
+      "concepto": "s1-select-where",
+      "tipo": "pregunta",
+      "dificultad": 1,
+      "opciones": [
+        "WHERE ciudad = NULL",
+        "WHERE ciudad == NULL",
+        "WHERE ciudad IS NULL",
+        "WHERE ciudad = ''"
+      ],
+      "correcta": 2,
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "pistas": [
+        "En SQL, NULL no es igual a ningún valor, ni siquiera a otro NULL.",
+        "Una cadena vacía '' es un valor conocido de longitud cero, distinto de NULL.",
+        "SQL provee un predicado específico con la palabra clave IS para detectar valores nulos."
+      ],
+      "enunciado": "Necesitas listar los clientes cuya columna `ciudad` no tiene ningún dato cargado (`NULL`). ¿Qué cláusula `WHERE` funciona en SQL estándar?",
+      "explicacion": "En lógica de tres valores de SQL, `ciudad = NULL` siempre evalúa a `UNKNOWN`, por lo que `WHERE` descarta todas las filas. El operador correcto es `IS NULL` (o `IS NOT NULL` para el caso inverso)."
+    },
+    {
+      "id": "s1-select-where-004",
+      "concepto": "s1-select-where",
+      "tipo": "pregunta",
+      "dificultad": 2,
+      "opciones": [
+        "Devuelve únicamente los pedidos cancelados de Santiago y Valparaíso.",
+        "Devuelve todos los pedidos de Santiago (aunque no estén cancelados) más los pedidos cancelados de Valparaíso.",
+        "Produce un error de sintaxis por mezclar OR y AND sin paréntesis.",
+        "Devuelve todos los pedidos de cualquier ciudad que estén cancelados."
+      ],
+      "correcta": 1,
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "pistas": [
+        "Recuerda qué operador lógico tiene mayor precedencia entre AND y OR.",
+        "AND se agrupa antes que OR, de forma similar a la multiplicación frente a la suma.",
+        "Reescribe mentalmente la expresión agrupando primero la parte con AND."
+      ],
+      "enunciado": "Un analista escribe `WHERE ciudad = 'Santiago' OR ciudad = 'Valparaíso' AND estado = 'cancelado'` sin paréntesis. ¿Qué filas devuelve realmente esa condición?",
+      "explicacion": "En SQL, `AND` tiene mayor precedencia que `OR`, por lo que el motor interpreta `ciudad = 'Santiago' OR (ciudad = 'Valparaíso' AND estado = 'cancelado')`. Para exigir el estado cancelado en ambas ciudades se necesitan paréntesis explícitos o usar `ciudad IN ('Santiago', 'Valparaíso') AND estado = 'cancelado'`."
+    },
+    {
+      "id": "s1-select-where-005",
+      "concepto": "s1-select-where",
+      "tipo": "pregunta",
+      "dificultad": 2,
+      "opciones": [
+        "SELECT se ejecuta primero y luego WHERE filtra sobre los alias definidos.",
+        "FROM y WHERE se evalúan antes que SELECT, por lo que WHERE filtra filas antes de proyectar columnas.",
+        "ORDER BY se evalúa antes que WHERE para acelerar la búsqueda.",
+        "DISTINCT se aplica antes de FROM para reducir el tamaño de la tabla."
+      ],
+      "correcta": 1,
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "pistas": [
+        "Piensa en el orden lógico de evaluación de una consulta SQL, no en el orden en que la escribes.",
+        "Antes de calcular columnas de salida, el motor necesita saber de qué tabla lee y qué filas sobreviven.",
+        "El orden lógico básico comienza por FROM, sigue con WHERE y recién después proyecta SELECT."
+      ],
+      "enunciado": "¿Por qué en SQL estándar suele fallar filtrar en `WHERE` usando un alias calculado recién en `SELECT` (por ejemplo `SELECT precio * 1.19 AS total ... WHERE total > 100`)?",
+      "explicacion": "Aunque `SELECT` se escribe al principio, el orden lógico de evaluación en SQL ejecuta `FROM` y luego `WHERE` antes de evaluar las expresiones de `SELECT`. Por eso en SQL portable debes repetir la expresión en `WHERE` o envolver el cálculo en una CTE o subconsulta."
+    },
+    {
+      "id": "s1-select-where-006",
+      "concepto": "s1-select-where",
+      "tipo": "pregunta",
+      "dificultad": 2,
+      "opciones": [
+        "Incluye las filas donde ciudad es NULL porque NULL es distinto de 'Santiago'.",
+        "Excluye las filas donde ciudad es 'Santiago' y también excluye las filas donde ciudad es NULL.",
+        "Reemplaza automáticamente NULL por cadena vacía antes de comparar.",
+        "Lanza una excepción en tiempo de ejecución al encontrar un NULL."
+      ],
+      "correcta": 1,
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "pistas": [
+        "Evalúa qué devuelve la expresión NULL <> 'Santiago' en lógica de tres valores.",
+        "WHERE solo conserva las filas cuya condición evalúa estrictamente a TRUE.",
+        "Si quieres conservar los nulos junto con otras ciudades, necesitas añadir OR ciudad IS NULL."
+      ],
+      "enunciado": "Al ejecutar `SELECT id, ciudad FROM clientes WHERE ciudad <> 'Santiago'` sobre una tabla que tiene filas con `ciudad` en `NULL`, ¿qué ocurre con esas filas nulas?",
+      "explicacion": "La comparación `NULL <> 'Santiago'` devuelve `UNKNOWN`, no `TRUE`. Como `WHERE` únicamente deja pasar las filas evaluadas como `TRUE`, los clientes sin ciudad desaparecen silenciosamente del resultado salvo que agregues `OR ciudad IS NULL` (o uses `IS DISTINCT FROM 'Santiago'`)."
+    },
+    {
+      "id": "s1-select-where-007",
+      "concepto": "s1-select-where",
+      "tipo": "pregunta",
+      "dificultad": 2,
+      "opciones": [
+        "Incluye exactamente todo febrero sin importar la hora de la columna timestamp.",
+        "Puede excluir pedidos del 28 de febrero con hora posterior a las 00:00:00 si la columna es TIMESTAMP.",
+        "En SQL, BETWEEN es exclusivo en ambos extremos.",
+        "BETWEEN no funciona con fechas ni marcas de tiempo."
+      ],
+      "correcta": 1,
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "pistas": [
+        "Recuerda que BETWEEN incluye ambos límites tal como están escritos.",
+        "Cuando comparas un TIMESTAMP con una fecha sin hora ('2026-02-28'), se interpreta como medianoche 00:00:00.",
+        "El patrón semiabierto >= '2026-02-01' AND < '2026-03-01' evita perder eventos del último día."
+      ],
+      "enunciado": "Tienes una columna `creado_en` de tipo `TIMESTAMP` y filtras febrero con `WHERE creado_en BETWEEN '2026-02-01' AND '2026-02-28'`. ¿Cuál es el riesgo principal en producción?",
+      "explicacion": "`BETWEEN` es inclusivo en ambos extremos, pero `'2026-02-28'` convertido a `TIMESTAMP` equivale a `'2026-02-28 00:00:00'`. Cualquier evento registrado durante el día 28 después de medianoche queda fuera. En pipelines de datos es más seguro usar rangos semiabiertos: `creado_en >= '2026-02-01' AND creado_en < '2026-03-01'`."
+    },
+    {
+      "id": "s2-joins-001",
+      "concepto": "s2-joins",
+      "tipo": "sql",
+      "dificultad": 2,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Piensa qué clientes no tienen pedidos.",
+        "Un JOIN interno descarta esas filas.",
+        "Usa LEFT JOIN desde clientes."
+      ],
+      "solucion_referencia": "SELECT c.id, COUNT(p.id) AS pedidos\nFROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id",
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Cuenta los pedidos por cliente, incluyendo los clientes que no tienen ninguno.",
+      "explicacion": "El LEFT JOIN conserva a los clientes sin pedidos, y COUNT(p.id) los cuenta como 0 porque no cuenta NULL. Con un JOIN interno esos clientes desaparecerían."
+    },
+    {
+      "id": "s3-cte-empates-001",
+      "concepto": "s3-cte-empates",
+      "tipo": "sql",
+      "dificultad": 4,
+      "verificacion": "resultado_y_datos_ocultos",
+      "orden_relevante": false,
+      "pistas": [
+        "Los pedidos cancelados no cuentan.",
+        "Más de un cliente puede alcanzar el máximo.",
+        "Calcula el conteo por cliente en una CTE y compara con su máximo."
+      ],
+      "solucion_referencia": "WITH t AS (\n  SELECT cliente_id, COUNT(*) AS n\n  FROM pedidos WHERE estado <> 'cancelado' GROUP BY cliente_id\n)\nSELECT cliente_id, n FROM t WHERE n = (SELECT MAX(n) FROM t)",
+      "estado": "borrador",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Devuelve el cliente, o los clientes, con más pedidos no cancelados, junto con esa cantidad.",
+      "explicacion": "Con LIMIT 1 se pierde a quien empata. Comparar con el máximo devuelve a todos los que lo alcanzan. Además, contar los cancelados cambiaría quién lidera."
+    }
+  ]
+}

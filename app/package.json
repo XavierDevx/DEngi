@@ -4,9 +4,13 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "compile:content": "node scripts/compile-content.mjs",
+    "predev": "npm run compile:content",
     "dev": "vite",
+    "prebuild": "npm run compile:content",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "pretest": "npm run compile:content",
     "test": "vitest run",
     "test:watch": "vitest"
   },
