@@ -24,8 +24,8 @@ Trabaja solo la fase indicada por el usuario.
 - Comandos esperados: `npm run dev`, `npm test`, `npm run build` dentro de `app/`; `python3 -m pytest tools/validate` en la raíz.
 
 ## Estado
-- Fase vigente: 1 (Fase 0 cerrada con evidencia en `https://xavierdevx.github.io/DEngi/`)
-- Versiones fijadas: `node 24`, `react 19.3.1`, `react-dom 19.3.1`, `vite 6.4.6`, `typescript 5.9.3`, `vitest 3.2.7`, `@duckdb/duckdb-wasm 1.32.0`, `pyodide 314.0.8` (CDN jsDelivr)
+- Fase vigente: 2 (Fase 1 cerrada con evidencia en GitHub Actions CI y Vitest 17/17 en verde)
+- Versiones fijadas: `node 24`, `react 19.3.1`, `react-dom 19.3.1`, `vite 6.4.6`, `typescript 5.9.3`, `vitest 3.2.7`, `@duckdb/duckdb-wasm 1.32.0`, `pyodide 314.0.8` (CDN jsDelivr), `ts-fsrs 6.0.1`, `idb 8.0.4`, `fake-indexeddb 6.2.9`
 - Mediciones de DuckDB y Pyodide (peso y tiempo de carga):
   - Carga inicial de página: `7` assets, `169,466` bytes (~165 KB transferidos).
   - DuckDB WASM (`eh`): `8,079,481` bytes (~7.71 MB comprimidos; `duckdb-eh.wasm` 7.48 MB), `init: 2122 ms`, `exec: 60 ms` (`[PASS] 42`).
@@ -38,3 +38,4 @@ Trabaja solo la fase indicada por el usuario.
   - 2026-12-14: Stack abierto confirmado: `idb`, `CodeMirror 6` modular y `Pyodide` fijado desde CDN `jsDelivr`.
   - 2026-12-14: Gobernanza agéntica dual (`AGENTS.md` + `.agents/skills/` + `CLAUDE.md` sincronizado) para orquestar Neon (dev) e Hydrogen (QA).
   - 2026-12-14: Fase 0 cerrada en GitHub Pages (`https://xavierdevx.github.io/DEngi/`) sin necesidad de migrar a Cloudflare Pages.
+  - 2026-12-14: Fase 1 cerrada con motor puro (`ts-fsrs 6.0.1`) y persistencia IndexedDB (`idb 8.0.4`, respaldo `version: 1`) verificados en CI.
