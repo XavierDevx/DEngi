@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="dengi-grad" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FF88" />
+      <stop offset="50%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+    <linearGradient id="prompt-grad" x1="20" y1="30" x2="55" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FF88" />
+      <stop offset="100%" stop-color="#00E5FF" />
+    </linearGradient>
+  </defs>
+  <!-- Simplified DEngi symbol for favicon/small sizes (inner parallel line omitted per Brand Guidelines) -->
+  <rect x="12" y="14" width="14" height="14" rx="3" stroke="#00FF88" stroke-width="5" />
+  <rect x="12" y="72" width="14" height="14" rx="3" stroke="#00E5FF" stroke-width="5" />
+  <path d="M 34 21 H 52 C 74 21 86 34 86 50 C 86 66 74 79 52 79 H 34"
+        stroke="url(#dengi-grad)" stroke-width="7.5" stroke-linecap="round" />
+  <path d="M 18 36 L 38 50 L 18 64"
+        stroke="url(#prompt-grad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="74" y="40" width="20" height="20" rx="4" fill="#8B5CF6" />
+  <path d="M 84 45 V 55 M 79 50 H 89" stroke="#0B0F19" stroke-width="2.5" stroke-linecap="round" />
+</svg>
