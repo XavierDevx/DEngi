@@ -4,6 +4,7 @@ import {
   type Almacen,
   type ArchivoProgreso,
   type EstadoItemSerializado,
+  type MetadatosUsuario,
   type RegistroApunte,
   type RegistroEstadoItem,
 } from './types';
@@ -71,9 +72,33 @@ function validarEstadoSerializado(valor: unknown, indice: number): EstadoItemSer
   return limpio;
 }
 
+function validarMeta(valor: unknown): MetadatosUsuario | undefined {
+  if (valor === undefined) {
+    return undefined;
+  }
+  if (!esObjeto(valor)) {
+    throw new ErrorImportacion('El bloque de metadatos del archivo de progreso es inválido.');
+  }
+  const { fechasSesion, ultimaExportacion, disparadorHabito } = valor;
+  if (
+    !Array.isArray(fechasSesion) ||
+    !fechasSesion.every((f) => typeof f === 'string') ||
+    (ultimaExportacion !== null && !esFechaIsoValida(ultimaExportacion)) ||
+    typeof disparadorHabito !== 'string'
+  ) {
+    throw new ErrorImportacion('Campos de metadatos inválidos en el archivo de progreso.');
+  }
+  return {
+    fechasSesion: [...fechasSesion],
+    ultimaExportacion,
+    disparadorHabito,
+  };
+}
+
 function validarArchivoProgreso(entrada: unknown): {
   estados: RegistroEstadoItem[];
   apuntes: RegistroApunte[];
+  meta?: MetadatosUsuario;
 } {
   let payload: unknown = entrada;
 
@@ -133,23 +158,30 @@ function validarArchivoProgreso(entrada: unknown): {
     };
   });
 
-  return { estados, apuntes };
+  const meta = validarMeta(payload.meta);
+
+  return { estados, apuntes, meta };
 }
 
 export async function exportar(
   db: Almacen,
   ahora: Date = new Date(),
 ): Promise<ArchivoProgreso> {
-  const [estados, apuntes] = await Promise.all([db.listarEstados(), db.listarApuntes()]);
+  const [estados, apuntes, meta] = await Promise.all([
+    db.listarEstados(),
+    db.listarApuntes(),
+    db.obtenerMeta(),
+  ]);
   return {
     version: VERSION_ESQUEMA_PROGRESO,
     exportadoEn: ahora.toISOString(),
     estados,
     apuntes,
+    meta,
   };
 }
 
 export async function importar(db: Almacen, archivo: unknown): Promise<void> {
-  const { estados, apuntes } = validarArchivoProgreso(archivo);
-  await db.reemplazarTodo(estados, apuntes);
+  const { estados, apuntes, meta } = validarArchivoProgreso(archivo);
+  await db.reemplazarTodo(estados, apuntes, meta);
 }

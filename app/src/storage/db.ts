@@ -4,12 +4,25 @@ import { ErrorAlmacenNoDisponible } from './errors';
 import type {
   Almacen,
   EstadoItemSerializado,
+  MetadatosUsuario,
   RegistroApunte,
   RegistroEstadoItem,
 } from './types';
 
 const DB_DEFAULT_NAME = 'dengi-progreso';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+const META_KEY_PRINCIPAL = 'usuario';
+
+const META_POR_DEFECTO: MetadatosUsuario = {
+  fechasSesion: [],
+  ultimaExportacion: null,
+  disparadorHabito: '',
+};
+
+interface RegistroMeta {
+  clave: string;
+  valor: MetadatosUsuario;
+}
 
 interface DengiDBSchema extends DBSchema {
   estados: {
@@ -19,6 +32,10 @@ interface DengiDBSchema extends DBSchema {
   apuntes: {
     key: string;
     value: RegistroApunte;
+  };
+  meta: {
+    key: string;
+    value: RegistroMeta;
   };
 }
 
@@ -73,6 +90,9 @@ export async function abrirAlmacen(nombreDb: string = DB_DEFAULT_NAME): Promise<
         if (!database.objectStoreNames.contains('apuntes')) {
           database.createObjectStore('apuntes', { keyPath: 'conceptoId' });
         }
+        if (!database.objectStoreNames.contains('meta')) {
+          database.createObjectStore('meta', { keyPath: 'clave' });
+        }
       },
     });
   } catch (err) {
@@ -81,6 +101,29 @@ export async function abrirAlmacen(nombreDb: string = DB_DEFAULT_NAME): Promise<
       `No se pudo abrir IndexedDB para guardar el progreso local: ${detalle}`,
     );
   }
+
+  const obtenerMeta = async (): Promise<MetadatosUsuario> => {
+    const registro = await db.get('meta', META_KEY_PRINCIPAL);
+    if (!registro) {
+      return { ...META_POR_DEFECTO, fechasSesion: [] };
+    }
+    return {
+      fechasSesion: [...registro.valor.fechasSesion],
+      ultimaExportacion: registro.valor.ultimaExportacion,
+      disparadorHabito: registro.valor.disparadorHabito,
+    };
+  };
+
+  const guardarMeta = async (meta: MetadatosUsuario): Promise<void> => {
+    await db.put('meta', {
+      clave: META_KEY_PRINCIPAL,
+      valor: {
+        fechasSesion: Array.from(new Set(meta.fechasSesion)).sort(),
+        ultimaExportacion: meta.ultimaExportacion,
+        disparadorHabito: meta.disparadorHabito,
+      },
+    });
+  };
 
   return {
     async guardarEstadoItem(id: string, estado: EstadoItem): Promise<void> {
@@ -119,13 +162,39 @@ export async function abrirAlmacen(nombreDb: string = DB_DEFAULT_NAME): Promise<
       return todos.sort((a, b) => a.conceptoId.localeCompare(b.conceptoId));
     },
 
+    obtenerMeta,
+    guardarMeta,
+
+    async registrarSesionHoy(fechaDia: string): Promise<MetadatosUsuario> {
+      const actual = await obtenerMeta();
+      const fechas = Array.from(new Set([...actual.fechasSesion, fechaDia])).sort();
+      const siguiente: MetadatosUsuario = {
+        ...actual,
+        fechasSesion: fechas,
+      };
+      await guardarMeta(siguiente);
+      return siguiente;
+    },
+
+    async registrarExportacion(ahora: Date = new Date()): Promise<MetadatosUsuario> {
+      const actual = await obtenerMeta();
+      const siguiente: MetadatosUsuario = {
+        ...actual,
+        ultimaExportacion: ahora.toISOString(),
+      };
+      await guardarMeta(siguiente);
+      return siguiente;
+    },
+
     async reemplazarTodo(
       estados: RegistroEstadoItem[],
       apuntes: RegistroApunte[],
+      meta?: MetadatosUsuario,
     ): Promise<void> {
-      const tx = db.transaction(['estados', 'apuntes'], 'readwrite');
+      const tx = db.transaction(['estados', 'apuntes', 'meta'], 'readwrite');
       const estadosStore = tx.objectStore('estados');
       const apuntesStore = tx.objectStore('apuntes');
+      const metaStore = tx.objectStore('meta');
       await estadosStore.clear();
       await apuntesStore.clear();
       for (const reg of estados) {
@@ -133,6 +202,16 @@ export async function abrirAlmacen(nombreDb: string = DB_DEFAULT_NAME): Promise<
       }
       for (const apunte of apuntes) {
         await apuntesStore.put(apunte);
+      }
+      if (meta) {
+        await metaStore.put({
+          clave: META_KEY_PRINCIPAL,
+          valor: {
+            fechasSesion: Array.from(new Set(meta.fechasSesion)).sort(),
+            ultimaExportacion: meta.ultimaExportacion,
+            disparadorHabito: meta.disparadorHabito,
+          },
+        });
       }
       await tx.done;
     },

@@ -11,6 +11,11 @@ export { recuerdo, revisar } from './fsrs';
 export { hayCiclo } from './graph';
 export { dominioConcepto, habilitado } from './mastery';
 export { sesionDeHoy } from './session';
+export {
+  actualizarRacha,
+  formatearFechaDiaUtc,
+  necesitaRecordatorioExportacion,
+} from './streak';
 export type {
   Calificacion,
   Concepto,

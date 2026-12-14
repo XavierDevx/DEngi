@@ -25,11 +25,18 @@ export interface RegistroApunte {
   actualizadoEn: string;
 }
 
+export interface MetadatosUsuario {
+  fechasSesion: string[];
+  ultimaExportacion: string | null;
+  disparadorHabito: string;
+}
+
 export interface ArchivoProgreso {
   version: number;
   exportadoEn: string;
   estados: RegistroEstadoItem[];
   apuntes: RegistroApunte[];
+  meta?: MetadatosUsuario;
 }
 
 export interface Almacen {
@@ -39,6 +46,14 @@ export interface Almacen {
   guardarApunte(conceptoId: string, contenido: string, ahora?: Date): Promise<void>;
   obtenerApunte(conceptoId: string): Promise<RegistroApunte | null>;
   listarApuntes(): Promise<RegistroApunte[]>;
-  reemplazarTodo(estados: RegistroEstadoItem[], apuntes: RegistroApunte[]): Promise<void>;
+  obtenerMeta(): Promise<MetadatosUsuario>;
+  guardarMeta(meta: MetadatosUsuario): Promise<void>;
+  registrarSesionHoy(fechaDia: string): Promise<MetadatosUsuario>;
+  registrarExportacion(ahora?: Date): Promise<MetadatosUsuario>;
+  reemplazarTodo(
+    estados: RegistroEstadoItem[],
+    apuntes: RegistroApunte[],
+    meta?: MetadatosUsuario,
+  ): Promise<void>;
   cerrar(): Promise<void>;
 }
