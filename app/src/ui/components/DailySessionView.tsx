@@ -3,7 +3,9 @@ import type { ConceptoContenido, EjercicioContenido } from '../../content';
 import type { Calificacion } from '../../domain';
 import { getStackBadge } from '../stackBadge';
 import { HintPanel } from './HintPanel';
+import { MarkdownText } from './MarkdownText';
 import { SqlExercisePane } from './SqlExercisePane';
+import { SqlSchemaDiagram } from './SqlSchemaDiagram';
 import styles from './DailySessionView.module.css';
 
 export interface ItemColaSesion {
@@ -198,9 +200,11 @@ export function DailySessionView({
 
           <details className={styles.conceptDetails}>
             <summary className={styles.conceptSummary}>
-              Resumen del concepto ({conceptoActual.id})
+              Resumen del concepto y documentación oficial ({conceptoActual.id})
             </summary>
-            <p className={styles.conceptBody}>{conceptoActual.cuerpo}</p>
+            <div style={{ marginTop: '0.65rem' }}>
+              <MarkdownText content={conceptoActual.cuerpo} />
+            </div>
           </details>
 
           <div className={styles.promptBlock}>
@@ -210,6 +214,8 @@ export function DailySessionView({
             </div>
             <p className={styles.promptText}>{ejercicio.enunciado}</p>
           </div>
+
+          {ejercicio.tipo === 'sql' && <SqlSchemaDiagram ejercicio={ejercicio} />}
 
           <HintPanel pistas={ejercicio.pistas ?? []} itemId={ejercicio.id} />
 

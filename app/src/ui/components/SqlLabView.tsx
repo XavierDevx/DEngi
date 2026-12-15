@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ConceptoContenido, EjercicioContenido } from '../../content';
 import type { Calificacion } from '../../domain';
 import { getStackBadge } from '../stackBadge';
 import { HintPanel } from './HintPanel';
+import { MarkdownText } from './MarkdownText';
 import { SqlExercisePane } from './SqlExercisePane';
+import { SqlSchemaDiagram } from './SqlSchemaDiagram';
 import styles from './DailySessionView.module.css';
 
 export interface SqlLabViewProps {
@@ -13,17 +15,33 @@ export interface SqlLabViewProps {
   onCalificar: (ejercicioId: string, nota: Calificacion) => Promise<void>;
 }
 
+const ETIQUETA_NIVEL: Record<number, string> = {
+  1: 'Nivel 1 · Básico',
+  2: 'Nivel 2 · Intermedio',
+  3: 'Nivel 3 · Avanzado',
+  4: 'Nivel 4 · Desafío',
+  5: 'Nivel 5 · Experto',
+};
+
 export function SqlLabView({
   ejerciciosSql,
   conceptosPorId,
   dominiosPorConcepto,
   onCalificar,
 }: SqlLabViewProps) {
-  const [seleccionadoId, setSeleccionadoId] = useState<string>(ejerciciosSql[0]?.id ?? '');
+  const ejerciciosOrdenados = useMemo(
+    () =>
+      [...ejerciciosSql].sort((a, b) =>
+        a.dificultad !== b.dificultad ? a.dificultad - b.dificultad : a.id.localeCompare(b.id),
+      ),
+    [ejerciciosSql],
+  );
+
+  const [seleccionadoId, setSeleccionadoId] = useState<string>(ejerciciosOrdenados[0]?.id ?? '');
   const [ultimoRegistro, setUltimoRegistro] = useState<string | null>(null);
 
   const ejercicio =
-    ejerciciosSql.find((e) => e.id === seleccionadoId) ?? ejerciciosSql[0];
+    ejerciciosOrdenados.find((e) => e.id === seleccionadoId) ?? ejerciciosOrdenados[0];
   const concepto = ejercicio ? conceptosPorId.get(ejercicio.concepto) : undefined;
 
   if (!ejercicio || !concepto) {
@@ -41,8 +59,8 @@ export function SqlLabView({
     <div className={styles.container}>
       <div className={styles.sessionBar}>
         <div className={styles.sessionMeta}>
-          <span className={styles.queueTag}>LABORATORIO SQL · DUCKDB WASM</span>
-          {ejerciciosSql.map((ej) => (
+          <span className={styles.queueTag}>LABORATORIO SQL · PROGRESIÓN GRADUAL</span>
+          {ejerciciosOrdenados.map((ej) => (
             <button
               key={ej.id}
               type="button"
@@ -57,7 +75,7 @@ export function SqlLabView({
                 setUltimoRegistro(null);
               }}
             >
-              {ej.id}
+              N{ej.dificultad} · {ej.id}
               {ej.verificacion === 'resultado_y_datos_ocultos' ? ' (ocultos)' : ''}
             </button>
           ))}
@@ -79,9 +97,11 @@ export function SqlLabView({
 
           <details className={styles.conceptDetails}>
             <summary className={styles.conceptSummary}>
-              Resumen del concepto ({concepto.id})
+              Resumen del concepto y documentación oficial ({concepto.id})
             </summary>
-            <p className={styles.conceptBody}>{concepto.cuerpo}</p>
+            <div style={{ marginTop: '0.65rem' }}>
+              <MarkdownText content={concepto.cuerpo} />
+            </div>
           </details>
 
           <div className={styles.promptBlock}>
@@ -92,10 +112,12 @@ export function SqlLabView({
                   ? 'DATOS VISIBLES + OCULTOS'
                   : 'DATOS VISIBLES'}
               </span>
-              <span>Dificultad {ejercicio.dificultad}/5</span>
+              <span>{ETIQUETA_NIVEL[ejercicio.dificultad] ?? `Nivel ${ejercicio.dificultad}/5`}</span>
             </div>
             <p className={styles.promptText}>{ejercicio.enunciado}</p>
           </div>
+
+          <SqlSchemaDiagram ejercicio={ejercicio} />
 
           <HintPanel pistas={ejercicio.pistas ?? []} itemId={ejercicio.id} />
         </section>
