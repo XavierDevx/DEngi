@@ -8,6 +8,7 @@ from tools.validate.validate_content import (
     validar_esquemas,
     validar_grafo_prerrequisitos,
     validar_ejercicios_sql,
+    validar_ejercicios_python,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -32,3 +33,12 @@ def test_ejercicios_sql_ejecutan_en_duckdb_sobre_visible_y_oculto():
 
     errores_sql = validar_ejercicios_sql(ejercicios_sql, CONTENT_DIR / "datasets")
     assert errores_sql == []
+
+
+def test_ejercicios_python_cumplen_casos_y_casos_ocultos():
+    ejercicios = cargar_ejercicios(CONTENT_DIR / "exercises")
+    ejercicios_py = [e for e in ejercicios if e["data"]["tipo"] == "python"]
+    assert len(ejercicios_py) >= 3
+
+    errores_py = validar_ejercicios_python(ejercicios_py)
+    assert errores_py == []
