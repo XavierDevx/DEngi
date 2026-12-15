@@ -11,6 +11,7 @@ export { recuerdo, revisar } from './fsrs';
 export { hayCiclo } from './graph';
 export { dominioConcepto, habilitado } from './mastery';
 export { sesionDeHoy } from './session';
+export { compararResultados } from './sqlComparator';
 export {
   actualizarRacha,
   formatearFechaDiaUtc,
@@ -21,7 +22,10 @@ export type {
   Concepto,
   EntradaSesion,
   EstadoItem,
+  Fila,
   ItemEstudio,
+  OpcionesComparacionSql,
+  ResultadoComparacionSql,
   Sesion,
   Tema,
   TipoItem,

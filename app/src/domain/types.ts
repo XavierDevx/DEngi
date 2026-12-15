@@ -33,3 +33,16 @@ export interface Sesion {
   ejercicios: ItemEstudio[];
   nuevos: ItemEstudio[];
 }
+
+export type Fila = Record<string, unknown>;
+
+export interface OpcionesComparacionSql {
+  ordenRelevante: boolean;
+  tolerancia: number;
+}
+
+export interface ResultadoComparacionSql {
+  igual: boolean;
+  faltantes: Fila[];
+  sobrantes: Fila[];
+}
