@@ -1,11 +1,19 @@
-# DEngi
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/dengi-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/assets/dengi-logo-light.svg" />
+    <img alt="DEngi" src="./docs/assets/dengi-logo-dark.svg" height="72" />
+  </picture>
 
-[![CI](https://github.com/XavierDevx/DEngi/actions/workflows/ci.yml/badge.svg)](https://github.com/XavierDevx/DEngi/actions/workflows/ci.yml)
-[![Deploy to GitHub Pages](https://github.com/XavierDevx/DEngi/actions/workflows/deploy.yml/badge.svg)](https://github.com/XavierDevx/DEngi/actions/workflows/deploy.yml)
+  <p><strong>A static, local-first active-learning &amp; spaced-repetition IDE for Data Engineers</strong><br />
+  <code>SQL</code> · <code>Python</code> · <code>CI/CD</code> · <code>Docker</code> · <code>AWS</code></p>
 
-**A static, local-first active-learning & spaced-repetition IDE for Data Engineers** (`SQL` · `Python` · `CI/CD` · `Docker` · `AWS`).
-
-**Live App:** [xavierdevx.github.io/DEngi/](https://xavierdevx.github.io/DEngi/)
+  <p>
+    <a href="https://github.com/XavierDevx/DEngi/actions/workflows/ci.yml"><img src="https://github.com/XavierDevx/DEngi/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/XavierDevx/DEngi/actions/workflows/deploy.yml"><img src="https://github.com/XavierDevx/DEngi/actions/workflows/deploy.yml/badge.svg" alt="Deploy to GitHub Pages" /></a>
+    <a href="https://xavierdevx.github.io/DEngi/"><img src="https://img.shields.io/badge/Live%20App-GitHub%20Pages-00A86B?style=flat" alt="Live App" /></a>
+  </p>
+</div>
 
 ---
 

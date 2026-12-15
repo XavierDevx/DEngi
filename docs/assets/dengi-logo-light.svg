@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 100" fill="none" role="img" aria-label="DEngi">
+  <defs>
+    <linearGradient id="dengi-gradient" x1="10" y1="10" x2="110" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00A86B" />
+      <stop offset="50%" stop-color="#0088CC" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="prompt-gradient" x1="20" y1="30" x2="55" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00A86B" />
+      <stop offset="100%" stop-color="#0088CC" />
+    </linearGradient>
+  </defs>
+
+  <g id="dengi-symbol">
+    <rect x="16" y="14" width="14" height="14" rx="3" stroke="#00A86B" stroke-width="4" />
+    <rect x="16" y="72" width="14" height="14" rx="3" stroke="#0088CC" stroke-width="4" />
+    <path d="M 38 21 H 54 C 76 21 88 34 88 50 C 88 66 76 79 54 79 H 38" stroke="url(#dengi-gradient)" stroke-width="6.5" stroke-linecap="round" />
+    <path d="M 46 31 H 53 C 68 31 76 39 76 50 C 76 61 68 69 53 69 H 46" stroke="url(#dengi-gradient)" stroke-width="4.5" stroke-linecap="round" opacity="0.85" />
+    <path d="M 22 36 L 40 50 L 22 64" stroke="url(#prompt-gradient)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="78" y="41" width="18" height="18" rx="4" fill="#7C3AED" />
+    <path d="M 87 45 V 55 M 82 50 H 92" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <g id="dengi-wordmark" transform="translate(118, 69)">
+    <text font-family="'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="56" letter-spacing="-2">
+      <tspan fill="url(#dengi-gradient)">D</tspan>
+      <tspan fill="#0B0F19">Engi</tspan>
+    </text>
+  </g>
+</svg>
