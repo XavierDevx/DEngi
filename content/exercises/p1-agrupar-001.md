@@ -6,6 +6,7 @@ dificultad: 2
 funcion: total_por_cliente
 codigo_inicial: |
   def total_por_cliente(pedidos):
+      # Acumula el monto total por cada cliente
       ...
 casos:
   - args: [[{"cliente": "a", "monto": 10}, {"cliente": "a", "monto": 5}, {"cliente": "b", "monto": 7}]]
@@ -23,14 +24,15 @@ solucion_referencia: |
           out[p["cliente"]] = out.get(p["cliente"], 0) + p["monto"]
       return out
 pistas:
-  - Necesitas un diccionario que acumule.
-  - get(clave, 0) devuelve 0 si la clave no existe.
-estado: borrador
+  - Necesitas un diccionario que acumule el monto por cada clave p["cliente"].
+  - Usar out.get(clave, 0) devuelve 0 si el cliente aún no existe en el diccionario.
+  - Devuelve el diccionario acumulado al terminar el ciclo.
+estado: revisado
 origen: claude
 licencia: propia
 ---
 ## Enunciado
-Escribe total_por_cliente(pedidos), que recibe una lista de diccionarios con las claves cliente y monto, y devuelve un diccionario con el total por cliente.
+Escribe `total_por_cliente(pedidos)`, que recibe una lista de diccionarios con las claves `"cliente"` y `"monto"`, y devuelve un diccionario con el monto total acumulado por cliente.
 
 ## Explicación
-Se recorre la lista y se acumula en un diccionario. get con valor por defecto 0 evita tratar aparte la primera vez que aparece un cliente.
+Se recorre la lista de pedidos y se acumula por `p["cliente"]` usando `.get(clave, 0)` para inicializar cada cliente sin condicionales adicionales.

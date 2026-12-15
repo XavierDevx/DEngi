@@ -145,3 +145,36 @@ def validar_ejercicios_sql(
                 errores.append(f"{ej_id}: error ejecutando en oculto/: {exc}")
 
     return errores
+
+
+def validar_ejercicios_python(ejercicios_py: list[dict[str, Any]]) -> list[str]:
+    errores: list[str] = []
+    for item in ejercicios_py:
+        data = item["data"]
+        ej_id = data["id"]
+        nombre_fn = data.get("funcion", "")
+        codigo = data.get("solucion_referencia", "")
+        ns: dict[str, Any] = {}
+        try:
+            exec(compile(codigo, f"<{ej_id}>", "exec"), ns)
+        except Exception as exc:  # noqa: BLE001
+            errores.append(f"{ej_id}: error compilando/ejecutando solucion_referencia: {exc}")
+            continue
+
+        fn = ns.get(nombre_fn)
+        if not callable(fn):
+            errores.append(f"{ej_id}: solucion_referencia no define la función '{nombre_fn}'")
+            continue
+
+        todos_casos = list(data.get("casos", [])) + list(data.get("casos_ocultos", []))
+        for idx, caso in enumerate(todos_casos):
+            try:
+                obtenido = fn(*caso["args"])
+                if obtenido != caso["esperado"]:
+                    errores.append(
+                        f"{ej_id} caso #{idx}: obtenido={obtenido!r} != esperado={caso['esperado']!r}"
+                    )
+            except Exception as exc:  # noqa: BLE001
+                errores.append(f"{ej_id} caso #{idx}: excepción {exc}")
+
+    return errores

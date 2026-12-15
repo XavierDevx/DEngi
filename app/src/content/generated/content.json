@@ -3,12 +3,12 @@
     {
       "id": "p1-diccionarios",
       "tema": "python",
-      "titulo": "Funciones y diccionarios",
+      "titulo": "Funciones y diccionarios para datos",
       "prerrequisitos": [],
-      "estado": "borrador",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "cuerpo": "Borrador de ejemplo. Un diccionario asocia claves con valores; get(clave, 0) evita el error cuando la clave aún no existe."
+      "cuerpo": "### Modelo mental en ingeniería de datos\nEn pipelines Python, los registros JSON/CSV suelen representarse como **listas de diccionarios** (`list[dict]`). Los diccionarios (`dict`) permiten agrupar, indexar y acumular métricas en tiempo promedio `O(1)`.\n\n### Patrones esenciales\n```python\nconteos = {}\nfor evento in eventos:\n    conteos[evento] = conteos.get(evento, 0) + 1\n```\n- **`.get(clave, valor_por_defecto)`:** evita `KeyError` cuando una clave aparece por primera vez o falta en un registro semi-estructurado.\n- **Limpieza defensiva:** valida siempre valores `None`, espacios sobrantes (`.strip()`) y colecciones vacías (`[]`) antes de transformar.\n- **Funciones puras:** recibe datos como parámetros y devuelve nuevas estructuras en vez de mutar variables globales.\n\n### Documentación oficial y referencias\n- [Python Official Docs — Data Structures (Dictionaries)](https://docs.python.org/3/tutorial/datastructures.html#dictionaries)\n- [Python Official Docs — Mapping Types (`dict`)](https://docs.python.org/3/library/stdtypes.html#mapping-types-dict)\n- [Python Official Docs — Defining Functions](https://docs.python.org/3/tutorial/controlflow.html#defining-functions)"
     },
     {
       "id": "s1-select-where",
@@ -52,7 +52,7 @@
       "tipo": "python",
       "dificultad": 2,
       "funcion": "total_por_cliente",
-      "codigo_inicial": "def total_por_cliente(pedidos):\n    ...",
+      "codigo_inicial": "def total_por_cliente(pedidos):\n    # Acumula el monto total por cada cliente\n    ...",
       "casos": [
         {
           "args": [
@@ -101,14 +101,148 @@
       "librerias": [],
       "solucion_referencia": "def total_por_cliente(pedidos):\n    out = {}\n    for p in pedidos:\n        out[p[\"cliente\"]] = out.get(p[\"cliente\"], 0) + p[\"monto\"]\n    return out",
       "pistas": [
-        "Necesitas un diccionario que acumule.",
-        "get(clave, 0) devuelve 0 si la clave no existe."
+        "Necesitas un diccionario que acumule el monto por cada clave p[\"cliente\"].",
+        "Usar out.get(clave, 0) devuelve 0 si el cliente aún no existe en el diccionario.",
+        "Devuelve el diccionario acumulado al terminar el ciclo."
       ],
-      "estado": "borrador",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "enunciado": "Escribe total_por_cliente(pedidos), que recibe una lista de diccionarios con las claves cliente y monto, y devuelve un diccionario con el total por cliente.",
-      "explicacion": "Se recorre la lista y se acumula en un diccionario. get con valor por defecto 0 evita tratar aparte la primera vez que aparece un cliente."
+      "enunciado": "Escribe `total_por_cliente(pedidos)`, que recibe una lista de diccionarios con las claves `\"cliente\"` y `\"monto\"`, y devuelve un diccionario con el monto total acumulado por cliente.",
+      "explicacion": "Se recorre la lista de pedidos y se acumula por `p[\"cliente\"]` usando `.get(clave, 0)` para inicializar cada cliente sin condicionales adicionales."
+    },
+    {
+      "id": "p1-diccionarios-002",
+      "concepto": "p1-diccionarios",
+      "tipo": "python",
+      "dificultad": 1,
+      "funcion": "contar_eventos",
+      "codigo_inicial": "def contar_eventos(eventos):\n    # Devuelve un diccionario con el conteo de cada evento\n    ...",
+      "casos": [
+        {
+          "args": [
+            [
+              "login",
+              "click",
+              "login"
+            ]
+          ],
+          "esperado": {
+            "login": 2,
+            "click": 1
+          }
+        },
+        {
+          "args": [
+            [
+              "error"
+            ]
+          ],
+          "esperado": {
+            "error": 1
+          }
+        }
+      ],
+      "casos_ocultos": [
+        {
+          "args": [
+            []
+          ],
+          "esperado": {}
+        },
+        {
+          "args": [
+            [
+              "a",
+              "b",
+              "a",
+              "b",
+              "a"
+            ]
+          ],
+          "esperado": {
+            "a": 3,
+            "b": 2
+          }
+        }
+      ],
+      "librerias": [],
+      "solucion_referencia": "def contar_eventos(eventos):\n    conteos = {}\n    for evento in eventos:\n        conteos[evento] = conteos.get(evento, 0) + 1\n    return conteos",
+      "pistas": [
+        "Crea un diccionario vacío antes de recorrer la lista.",
+        "Por cada elemento, suma 1 al conteo actual usando conteos.get(evento, 0) + 1.",
+        "Si la lista llega vacía, el diccionario vacío {} se devuelve sin errores."
+      ],
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Implementa `contar_eventos(eventos)`, que recibe una lista de strings con nombres de eventos y devuelve un diccionario con la frecuencia de cada evento.",
+      "explicacion": "Recorrer la lista acumulando con `conteos.get(evento, 0) + 1` maneja automáticamente la primera aparición de cada clave y devuelve `{}` cuando la entrada está vacía."
+    },
+    {
+      "id": "p1-diccionarios-003",
+      "concepto": "p1-diccionarios",
+      "tipo": "python",
+      "dificultad": 2,
+      "funcion": "limpiar_ciudades",
+      "codigo_inicial": "def limpiar_ciudades(registros):\n    # Filtra registros sin ciudad válida y normaliza espacios y minúsculas\n    ...",
+      "casos": [
+        {
+          "args": [
+            "[{\"id\": 1",
+            "\"ciudad\": \" Santiago \"}",
+            "{\"id\": 2",
+            "\"ciudad\": None}",
+            "{\"id\": 3",
+            "\"ciudad\": \"  \"}]"
+          ],
+          "esperado": [
+            {
+              "id": 1,
+              "ciudad": "santiago"
+            }
+          ]
+        }
+      ],
+      "casos_ocultos": [
+        {
+          "args": [
+            []
+          ],
+          "esperado": []
+        },
+        {
+          "args": [
+            [
+              {
+                "id": 5
+              },
+              {
+                "id": 6,
+                "ciudad": "Valparaíso"
+              }
+            ]
+          ],
+          "esperado": [
+            {
+              "id": 6,
+              "ciudad": "valparaíso"
+            }
+          ]
+        }
+      ],
+      "librerias": [],
+      "solucion_referencia": "def limpiar_ciudades(registros):\n    limpios = []\n    for reg in registros:\n        ciudad = reg.get(\"ciudad\")\n        if isinstance(ciudad, str) and ciudad.strip():\n            limpios.append({\"id\": reg[\"id\"], \"ciudad\": ciudad.strip().lower()})\n    return limpios",
+      "pistas": [
+        "Usa reg.get(\"ciudad\") porque algunos registros pueden no traer la clave \"ciudad\".",
+        "Verifica que el valor sea un string no vacío tras aplicar .strip().",
+        "Devuelve nuevos diccionarios con {\"id\": reg[\"id\"], \"ciudad\": ciudad.strip().lower()}."
+      ],
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Escribe `limpiar_ciudades(registros)`, que recibe una lista de diccionarios con `\"id\"` y opcionalmente `\"ciudad\"`. Descarta los registros cuya ciudad sea `None`, falte o solo tenga espacios, y devuelve una lista nueva con `\"ciudad\"` recortada (`.strip()`) y en minúsculas (`.lower()`).",
+      "explicacion": "Al ingerir datos reales es común encontrar claves ausentes, `None` o cadenas con solo espacios. Usar `reg.get(\"ciudad\")` y validar `isinstance(ciudad, str) and ciudad.strip()` evita `KeyError` y `AttributeError`."
     },
     {
       "id": "s1-select-where-001",
