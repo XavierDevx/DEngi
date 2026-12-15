@@ -28,7 +28,7 @@ solucion_referencia: |
 pistas:
   - Usa reg.get("ciudad") porque algunos registros pueden no traer la clave "ciudad".
   - Verifica que el valor sea un string no vacío tras aplicar .strip().
-  - Devuelve nuevos diccionarios con {"id": reg["id"], "ciudad": ciudad.strip().lower()}.
+  - 'Devuelve nuevos diccionarios con {"id": reg["id"], "ciudad": ciudad.strip().lower()}.'
 estado: revisado
 origen: claude
 licencia: propia
