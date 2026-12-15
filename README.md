@@ -123,6 +123,6 @@ python3 -m pytest tools/validate
 | **0 · Skeleton** | Vite `/DEngi/`, CI/CD, tokens, DuckDB WASM + Pyodide smoke test | Closed |
 | **1 · Domain & Storage** | Pure FSRS engine, mastery, DAG, session builder, IndexedDB + JSON backup | Closed |
 | **2 · Daily Session** | Daily Session UI, commitment-gated hints, Markdown notes, DAG map, streak | Closed |
-| **3 · Executable SQL** | Pure SQL comparator, DuckDB SQL Lab, CodeMirror 6, CSV/Parquet drop, Pytest validator | Implemented (in audit) |
+| **3 · Executable SQL** | Pure SQL comparator, DuckDB SQL Lab, CodeMirror 6, CSV/Parquet drop, Pytest validator | Closed |
 | **4 · Executable Python** | Pyodide test runner with timeout worker termination & Python validator | Planned |
 | **5 · Initial Curriculum** | Full v1 blocks (`S1–S4`, `P1–P2`, `C1–C2`, `A1–A3`) with 5+ reviewed items each | Planned |

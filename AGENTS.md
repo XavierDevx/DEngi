@@ -42,8 +42,8 @@ Activa la skill correspondiente antes de trabajar en su área:
 - Datasets (en `content/datasets/`): `python3 generar.py` y `python3 generar.py --semilla 2 --salida oculto`
 
 ## Estado
-- Fase vigente: 3 (Fase 2 cerrada con evidencia en GitHub Actions CI, Vitest 22/22 y auditoría en vivo sobre `/DEngi/`)
-- Versiones fijadas: `node 24`, `react 19.3.1`, `react-dom 19.3.1`, `vite 6.4.6`, `typescript 5.9.3`, `vitest 3.2.7`, `@duckdb/duckdb-wasm 1.32.0`, `pyodide 314.0.8` (CDN jsDelivr), `ts-fsrs 6.0.1`, `idb 8.0.4`, `fake-indexeddb 6.2.9`
+- Fase vigente: 4 (Fase 3 cerrada con evidencia en GitHub Actions CI + Pytest, Vitest 27/27 y auditoría SQL en vivo sobre `/DEngi/`)
+- Versiones fijadas: `node 24`, `react 19.3.1`, `react-dom 19.3.1`, `vite 6.4.6`, `typescript 5.9.3`, `vitest 3.2.7`, `@duckdb/duckdb-wasm 1.32.0`, `duckdb (Python CI) 2.0.1`, `pyodide 314.0.8` (CDN jsDelivr), `ts-fsrs 6.0.1`, `idb 8.0.4`, `fake-indexeddb 6.2.9`, `@codemirror/view 6.44.3`, `@codemirror/lang-sql 6.10.0`
 - Mediciones de DuckDB y Pyodide (peso y tiempo de carga):
   - Carga inicial de página: `7` assets, `169,466` bytes (~165 KB transferidos).
   - DuckDB WASM (`eh`): `8,079,481` bytes (~7.71 MB comprimidos; `duckdb-eh.wasm` 7.48 MB), `init: 2122 ms`, `exec: 60 ms` (`[PASS] 42`).
@@ -58,3 +58,4 @@ Activa la skill correspondiente antes de trabajar en su área:
   - 2026-12-14: Fase 0 cerrada en GitHub Pages (`https://xavierdevx.github.io/DEngi/`) sin necesidad de migrar a Cloudflare Pages.
   - 2026-12-14: Fase 1 cerrada con motor puro (`ts-fsrs 6.0.1`) y persistencia IndexedDB (`idb 8.0.4`, respaldo `version: 1`) verificados en CI.
   - 2026-12-14: Fase 2 cerrada con Sesión Diaria, pistas con compromiso previo, apuntes Markdown, mapa DAG, racha, recordatorio de exportación y preguntas S1 revisadas verificadas en `/DEngi/` (`0` errores de consola).
+  - 2026-12-14: Fase 3 cerrada con comparador SQL puro, validador Python (`duckdb 2.0.1` en CI), CodeMirror 6, DuckDB WASM (`@duckdb/duckdb-wasm 1.32.0`) con datasets `visible`/`oculto`, importación CSV/Parquet y 3 ejercicios SQL revisados verificados en `/DEngi/`.
