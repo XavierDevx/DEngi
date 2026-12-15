@@ -32,3 +32,21 @@ jobs:
 
       - name: Build production bundle (/DEngi/)
         run: npm run build
+
+  validate-content:
+    name: Content & SQL Validator (Pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install validator dependencies
+        run: pip install pyyaml jsonschema duckdb pytest
+
+      - name: Run content validation suite
+        run: python -m pytest tools/validate
