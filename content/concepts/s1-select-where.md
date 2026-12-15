@@ -7,10 +7,26 @@ estado: revisado
 origen: claude
 licencia: propia
 ---
-`SELECT` proyecta las columnas o expresiones que deseas devolver, mientras que `WHERE` filtra las filas antes de cualquier agregación.
+### Modelo mental y orden lógico de evaluación
+Aunque escribes `SELECT` al principio, el motor SQL evalúa la consulta en este orden lógico:
+`FROM` → `WHERE` → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`.
 
-Puntos críticos en ingeniería de datos:
-- `NULL` representa un valor desconocido, no cero ni cadena vacía. Toda comparación con `=`, `<>` o `!=` frente a `NULL` evalúa a desconocido; usa siempre `IS NULL` o `IS NOT NULL`.
-- `COUNT(*)` cuenta filas completas, mientras que `COUNT(columna)` ignora las filas donde `columna` es `NULL`.
-- `WHERE` se evalúa lógicamente antes que `SELECT`, por lo que los alias creados en `SELECT` no siempre están disponibles en `WHERE` en SQL estándar.
-- Al combinar `AND` y `OR`, `AND` tiene mayor precedencia; usa paréntesis explícitos para evitar filtros silenciosamente incorrectos.
+### Sintaxis base
+```sql
+SELECT DISTINCT columna1, columna2
+FROM tabla
+WHERE condicion
+ORDER BY columna1 DESC;
+```
+
+### Puntos críticos en ingeniería de datos
+- **Lógica de tres valores (`NULL`):** `NULL` significa dato desconocido, no cero ni cadena vacía. `ciudad = NULL` y `ciudad <> 'Santiago'` evalúan a `UNKNOWN` para filas nulas; usa siempre `IS NULL`, `IS NOT NULL` o `IS DISTINCT FROM`.
+- **`COUNT(*)` vs `COUNT(columna)`:** `COUNT(*)` cuenta filas totales; `COUNT(columna)` ignora las filas donde esa columna es `NULL`.
+- **Precedencia booleana:** `AND` se evalúa antes que `OR`. Usa paréntesis explícitos al mezclar ambos operadores.
+- **Rangos de fecha/timestamp:** Prefiere rangos semiabiertos (`fecha >= '2026-02-01' AND fecha < '2026-03-01'`) en vez de `BETWEEN` para no perder eventos del último día.
+
+### Documentación oficial y referencias
+- [DuckDB Docs — SELECT Statement](https://duckdb.org/docs/sql/statements/select.html)
+- [DuckDB Docs — WHERE Clause](https://duckdb.org/docs/sql/query_syntax/where.html)
+- [PostgreSQL Official Docs — Table Expressions & WHERE](https://www.postgresql.org/docs/current/queries-table-expressions.html)
+- [PostgreSQL Official Docs — Comparison Functions & NULL](https://www.postgresql.org/docs/current/functions-comparison.html)

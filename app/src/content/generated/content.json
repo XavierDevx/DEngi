@@ -18,7 +18,7 @@
       "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "cuerpo": "`SELECT` proyecta las columnas o expresiones que deseas devolver, mientras que `WHERE` filtra las filas antes de cualquier agregación.\n\nPuntos críticos en ingeniería de datos:\n- `NULL` representa un valor desconocido, no cero ni cadena vacía. Toda comparación con `=`, `<>` o `!=` frente a `NULL` evalúa a desconocido; usa siempre `IS NULL` o `IS NOT NULL`.\n- `COUNT(*)` cuenta filas completas, mientras que `COUNT(columna)` ignora las filas donde `columna` es `NULL`.\n- `WHERE` se evalúa lógicamente antes que `SELECT`, por lo que los alias creados en `SELECT` no siempre están disponibles en `WHERE` en SQL estándar.\n- Al combinar `AND` y `OR`, `AND` tiene mayor precedencia; usa paréntesis explícitos para evitar filtros silenciosamente incorrectos."
+      "cuerpo": "### Modelo mental y orden lógico de evaluación\nAunque escribes `SELECT` al principio, el motor SQL evalúa la consulta en este orden lógico:\n`FROM` → `WHERE` → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`.\n\n### Sintaxis base\n```sql\nSELECT DISTINCT columna1, columna2\nFROM tabla\nWHERE condicion\nORDER BY columna1 DESC;\n```\n\n### Puntos críticos en ingeniería de datos\n- **Lógica de tres valores (`NULL`):** `NULL` significa dato desconocido, no cero ni cadena vacía. `ciudad = NULL` y `ciudad <> 'Santiago'` evalúan a `UNKNOWN` para filas nulas; usa siempre `IS NULL`, `IS NOT NULL` o `IS DISTINCT FROM`.\n- **`COUNT(*)` vs `COUNT(columna)`:** `COUNT(*)` cuenta filas totales; `COUNT(columna)` ignora las filas donde esa columna es `NULL`.\n- **Precedencia booleana:** `AND` se evalúa antes que `OR`. Usa paréntesis explícitos al mezclar ambos operadores.\n- **Rangos de fecha/timestamp:** Prefiere rangos semiabiertos (`fecha >= '2026-02-01' AND fecha < '2026-03-01'`) en vez de `BETWEEN` para no perder eventos del último día.\n\n### Documentación oficial y referencias\n- [DuckDB Docs — SELECT Statement](https://duckdb.org/docs/sql/statements/select.html)\n- [DuckDB Docs — WHERE Clause](https://duckdb.org/docs/sql/query_syntax/where.html)\n- [PostgreSQL Official Docs — Table Expressions & WHERE](https://www.postgresql.org/docs/current/queries-table-expressions.html)\n- [PostgreSQL Official Docs — Comparison Functions & NULL](https://www.postgresql.org/docs/current/functions-comparison.html)"
     },
     {
       "id": "s2-joins",
@@ -30,7 +30,7 @@
       "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "cuerpo": "Los `JOIN` combinan filas de dos o más tablas mediante una condición de emparejamiento (`ON`).\n\nPuntos críticos en ingeniería de datos:\n- `INNER JOIN` devuelve únicamente las filas con coincidencia en ambas tablas; las filas sin pareja desaparecen silenciosamente.\n- `LEFT JOIN` conserva todas las filas de la tabla izquierda y rellena con `NULL` las columnas de la tabla derecha cuando no hay coincidencia.\n- Al contar filas relacionadas tras un `LEFT JOIN`, usa `COUNT(derecha.id)` y nunca `COUNT(*)`, porque `COUNT(*)` contaría como `1` a las entidades que en realidad tienen `0` registros relacionados.\n- Evita filtrar columnas de la tabla derecha en el `WHERE` tras un `LEFT JOIN`, ya que descartaría los `NULL` y convertiría el `LEFT JOIN` en un `INNER JOIN`."
+      "cuerpo": "### Modelo mental de combinación entre tablas\nUn `JOIN` relaciona filas de una tabla de hechos (`pedidos`, `lineas_pedido`) con dimensiones (`clientes`, `productos`) usando claves primarias (`PK`) y foráneas (`FK`).\n\n### Tipos esenciales en pipelines analíticos\n- **`INNER JOIN`:** conserva solo las filas que tienen coincidencia en ambas tablas. Útil cuando únicamente interesan registros emparejados (por ejemplo, pedidos con su cliente).\n- **`LEFT JOIN`:** conserva todas las filas de la tabla izquierda y rellena con `NULL` las columnas de la derecha cuando no hay pareja.\n- **Anti-Join (`LEFT JOIN ... WHERE derecha.id IS NULL`):** patrón estándar para detectar entidades huérfanas (clientes sin pedidos o productos sin ventas).\n\n### Trampas frecuentes\n- **Conteo tras `LEFT JOIN`:** usa `COUNT(p.id)` y nunca `COUNT(*)`, porque `COUNT(*)` cuenta la fila con `NULL` como `1` en lugar de `0`.\n- **Filtro en `WHERE` sobre la tabla derecha:** colocar `WHERE p.estado = 'entregado'` después de un `LEFT JOIN` descarta los `NULL` y convierte silenciosamente el `LEFT JOIN` en `INNER JOIN`. Pon ese filtro en la cláusula `ON` si deseas conservar las filas sin pareja.\n\n### Documentación oficial y referencias\n- [DuckDB Docs — FROM & JOIN Clauses](https://duckdb.org/docs/sql/query_syntax/from.html)\n- [PostgreSQL Official Docs — Joined Tables](https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN)\n- [PostgreSQL Official Docs — Aggregate Functions (COUNT, SUM)](https://www.postgresql.org/docs/current/functions-aggregate.html)"
     },
     {
       "id": "s3-cte-empates",
@@ -42,7 +42,7 @@
       "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "cuerpo": "Las Expresiones de Tabla Común (`WITH nombre AS (...)`) permiten descomponer consultas analíticas complejas en pasos legibles y reutilizables.\n\nPuntos críticos en ingeniería de datos:\n- `ORDER BY ... LIMIT 1` descarta empates arbitrariamente. Cuando el requerimiento pide todos los líderes en caso de empate, compara contra `MAX(...)` desde una CTE o usa `DENSE_RANK() OVER (ORDER BY ...) = 1`.\n- Verifica siempre los filtros de estado de negocio (por ejemplo excluir `estado = 'cancelado'`) antes de agregar.\n- Agrupa siempre por identificadores únicos (`cliente_id`) y no por atributos que pueden repetirse (`nombre`)."
+      "cuerpo": "### Modelo mental: dividir para transformar\nLas **CTEs** (`WITH paso AS (...)`) permiten estructurar transformaciones en etapas legibles y testeables (similar a un pipeline paso a paso) antes de calcular rankings o filtros finales.\n\n### Patrón para agregación y empates\n```sql\nWITH resumen AS (\n  SELECT cliente_id, COUNT(*) AS n\n  FROM pedidos\n  WHERE estado <> 'cancelado'\n  GROUP BY cliente_id\n)\nSELECT cliente_id, n\nFROM resumen\nWHERE n = (SELECT MAX(n) FROM resumen);\n```\nTambién puedes usar funciones de ventana (`DENSE_RANK() OVER (ORDER BY n DESC)`), que asignan rango `1` a todos los registros empatados en el máximo.\n\n### Trampas frecuentes en producción\n- **`LIMIT 1` oculta empates:** si dos clientes empatan en el máximo, `ORDER BY ... LIMIT 1` descarta arbitrariamente a uno de ellos.\n- **Filtros de negocio olvidados:** excluye registros inválidos o `estado = 'cancelado'` en el `WHERE` *antes* de agrupar.\n- **Agrupar por nombre en vez de ID:** dos clientes distintos pueden compartir el mismo `nombre`; agrupa siempre por la clave única (`cliente_id`).\n\n### Documentación oficial y referencias\n- [DuckDB Docs — WITH Clause (CTEs)](https://duckdb.org/docs/sql/query_syntax/with.html)\n- [DuckDB Docs — Window Functions & QUALIFY](https://duckdb.org/docs/sql/window_functions.html)\n- [PostgreSQL Official Docs — WITH Queries (CTEs)](https://www.postgresql.org/docs/current/queries-with.html)\n- [PostgreSQL Official Docs — Window Functions](https://www.postgresql.org/docs/current/tutorial-window.html)"
     }
   ],
   "ejercicios": [
@@ -268,6 +268,63 @@
       "explicacion": "`BETWEEN` es inclusivo en ambos extremos, pero `'2026-02-28'` convertido a `TIMESTAMP` equivale a `'2026-02-28 00:00:00'`. Cualquier evento registrado durante el día 28 después de medianoche queda fuera. En pipelines de datos es más seguro usar rangos semiabiertos: `creado_en >= '2026-02-01' AND creado_en < '2026-03-01'`."
     },
     {
+      "id": "s1-select-where-008",
+      "concepto": "s1-select-where",
+      "tipo": "sql",
+      "dificultad": 1,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Necesitas consultar únicamente la tabla productos.",
+        "Proyecta las columnas nombre y precio en el SELECT.",
+        "Filtra con WHERE categoria = 'Libros'."
+      ],
+      "solucion_referencia": "SELECT nombre, precio\nFROM productos\nWHERE categoria = 'Libros'",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Lista el `nombre` y el `precio` de todos los productos cuya `categoria` sea `'Libros'`.",
+      "explicacion": "Este es el patrón fundamental de proyección y filtrado: `FROM productos` define la tabla fuente, `WHERE categoria = 'Libros'` conserva solo las filas que coinciden exactamente con el texto, y `SELECT nombre, precio` devuelve únicamente las columnas solicitadas."
+    },
+    {
+      "id": "s1-select-where-009",
+      "concepto": "s1-select-where",
+      "tipo": "sql",
+      "dificultad": 1,
+      "verificacion": "resultado",
+      "orden_relevante": true,
+      "pistas": [
+        "Consulta la tabla productos y proyecta id, nombre y precio.",
+        "Filtra los precios mayores o iguales a 15000 con >=.",
+        "Ordena con ORDER BY precio DESC, id ASC para desempatar de forma determinista."
+      ],
+      "solucion_referencia": "SELECT id, nombre, precio\nFROM productos\nWHERE precio >= 15000\nORDER BY precio DESC, id ASC",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Obtén `id`, `nombre` y `precio` de los productos con `precio` mayor o igual a `15000`, ordenados del más caro al más barato (y por `id` ascendente en caso de empate).",
+      "explicacion": "Cuando el enunciado exige un orden específico (`ORDER BY`), el verificador activa `orden_relevante: true`. Añadir `id ASC` como segundo criterio garantiza un orden determinista ante precios repetidos."
+    },
+    {
+      "id": "s1-select-where-010",
+      "concepto": "s1-select-where",
+      "tipo": "sql",
+      "dificultad": 1,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Usa DISTINCT para evitar ciudades repetidas en el resultado.",
+        "Recuerda excluir los clientes cuya ciudad es NULL.",
+        "Combina SELECT DISTINCT ciudad FROM clientes WHERE ciudad IS NOT NULL."
+      ],
+      "solucion_referencia": "SELECT DISTINCT ciudad\nFROM clientes\nWHERE ciudad IS NOT NULL",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Devuelve la lista de valores únicos de `ciudad` registrados en la tabla `clientes`, excluyendo los valores `NULL`.",
+      "explicacion": "`SELECT DISTINCT ciudad` elimina duplicados, pero conservaría una fila con `NULL` si no se filtra explícitamente con `WHERE ciudad IS NOT NULL`."
+    },
+    {
       "id": "s2-joins-001",
       "concepto": "s2-joins",
       "tipo": "sql",
@@ -287,6 +344,44 @@
       "explicacion": "`LEFT JOIN` preserva a todos los clientes aunque no tengan filas en `pedidos`, y `COUNT(p.id)` devuelve `0` cuando `p.id` es `NULL` (mientras que `COUNT(*)` devolvería `1` por error)."
     },
     {
+      "id": "s2-joins-002",
+      "concepto": "s2-joins",
+      "tipo": "sql",
+      "dificultad": 2,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Relaciona pedidos (p) con clientes (c) mediante p.cliente_id = c.id.",
+        "Usa INNER JOIN porque cada pedido tiene un cliente asociado.",
+        "Filtra los pedidos con WHERE p.estado = 'cancelado'."
+      ],
+      "solucion_referencia": "SELECT p.id, c.nombre, p.fecha\nFROM pedidos p\nINNER JOIN clientes c ON p.cliente_id = c.id\nWHERE p.estado = 'cancelado'",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Lista `id` (del pedido), `nombre` (del cliente) y `fecha` de todos los pedidos cuyo `estado` sea `'cancelado'`.",
+      "explicacion": "Un `INNER JOIN` enlaza cada pedido con su cliente usando la clave foránea `pedidos.cliente_id = clientes.id`. Al filtrar `p.estado = 'cancelado'` obtenemos el detalle legible de los pedidos cancelados."
+    },
+    {
+      "id": "s2-joins-003",
+      "concepto": "s2-joins",
+      "tipo": "sql",
+      "dificultad": 2,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Parte desde la tabla productos y haz LEFT JOIN con lineas_pedido por producto_id.",
+        "Un producto sin ventas tendrá NULL en las columnas de lineas_pedido.",
+        "Filtra con WHERE lp.pedido_id IS NULL (patrón anti-join)."
+      ],
+      "solucion_referencia": "SELECT pr.id, pr.nombre\nFROM productos pr\nLEFT JOIN lineas_pedido lp ON lp.producto_id = pr.id\nWHERE lp.pedido_id IS NULL",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Encuentra el `id` y `nombre` de todos los productos que nunca aparecen en ninguna fila de `lineas_pedido`.",
+      "explicacion": "El patrón **anti-join** (`LEFT JOIN ... WHERE derecha.clave IS NULL`) conserva todos los productos y luego se queda únicamente con aquellos que no encontraron ninguna coincidencia en `lineas_pedido`."
+    },
+    {
       "id": "s3-cte-empates-001",
       "concepto": "s3-cte-empates",
       "tipo": "sql",
@@ -304,6 +399,44 @@
       "licencia": "propia",
       "enunciado": "Devuelve `cliente_id` y `n` del cliente o los clientes con mayor cantidad de pedidos no cancelados. Si existe empate en el máximo, deben aparecer todos los empatados.",
       "explicacion": "Usar `LIMIT 1` descarta a los clientes empatados y omitir el filtro `estado <> 'cancelado'` cambia al líder. Comparar contra el máximo calculado en una CTE (o usar `DENSE_RANK() = 1`) resuelve correctamente tanto los datos visibles como los ocultos."
+    },
+    {
+      "id": "s3-cte-empates-002",
+      "concepto": "s3-cte-empates",
+      "tipo": "sql",
+      "dificultad": 3,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Filtra primero los pedidos donde estado <> 'cancelado'.",
+        "Agrupa por estado usando GROUP BY estado.",
+        "Calcula el conteo con COUNT(*) AS total."
+      ],
+      "solucion_referencia": "SELECT estado, COUNT(*) AS total\nFROM pedidos\nWHERE estado <> 'cancelado'\nGROUP BY estado",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Calcula la cantidad de pedidos (`total`) por cada `estado` de la tabla `pedidos`, excluyendo los pedidos con estado `'cancelado'`.",
+      "explicacion": "`WHERE` filtra las filas antes de formar los grupos de `GROUP BY estado`. Así `COUNT(*)` cuenta únicamente los pedidos válidos de cada estado restante."
+    },
+    {
+      "id": "s3-cte-empates-003",
+      "concepto": "s3-cte-empates",
+      "tipo": "sql",
+      "dificultad": 3,
+      "verificacion": "resultado",
+      "orden_relevante": false,
+      "pistas": [
+        "Une pedidos (p), lineas_pedido (lp) y productos (pr) usando pedido_id y producto_id.",
+        "Excluye pedidos cancelados con WHERE p.estado <> 'cancelado'.",
+        "Agrupa por pr.categoria y suma lp.cantidad * pr.precio como ingreso_total."
+      ],
+      "solucion_referencia": "SELECT pr.categoria, SUM(lp.cantidad * pr.precio) AS ingreso_total\nFROM pedidos p\nINNER JOIN lineas_pedido lp ON lp.pedido_id = p.id\nINNER JOIN productos pr ON pr.id = lp.producto_id\nWHERE p.estado <> 'cancelado'\nGROUP BY pr.categoria",
+      "estado": "revisado",
+      "origen": "claude",
+      "licencia": "propia",
+      "enunciado": "Calcula el `ingreso_total` (`SUM(cantidad * precio)`) por cada `categoria` de producto considerando únicamente pedidos no cancelados.",
+      "explicacion": "En un modelo estrella/transaccional, el monto de venta se obtiene uniendo `pedidos` (para filtrar el estado), `lineas_pedido` (que aporta `cantidad`) y `productos` (que aporta `categoria` y `precio`), agregando finalmente con `SUM(lp.cantidad * pr.precio)`."
     }
   ]
 }

@@ -7,9 +7,30 @@ estado: revisado
 origen: claude
 licencia: propia
 ---
-Las Expresiones de Tabla Común (`WITH nombre AS (...)`) permiten descomponer consultas analíticas complejas en pasos legibles y reutilizables.
+### Modelo mental: dividir para transformar
+Las **CTEs** (`WITH paso AS (...)`) permiten estructurar transformaciones en etapas legibles y testeables (similar a un pipeline paso a paso) antes de calcular rankings o filtros finales.
 
-Puntos críticos en ingeniería de datos:
-- `ORDER BY ... LIMIT 1` descarta empates arbitrariamente. Cuando el requerimiento pide todos los líderes en caso de empate, compara contra `MAX(...)` desde una CTE o usa `DENSE_RANK() OVER (ORDER BY ...) = 1`.
-- Verifica siempre los filtros de estado de negocio (por ejemplo excluir `estado = 'cancelado'`) antes de agregar.
-- Agrupa siempre por identificadores únicos (`cliente_id`) y no por atributos que pueden repetirse (`nombre`).
+### Patrón para agregación y empates
+```sql
+WITH resumen AS (
+  SELECT cliente_id, COUNT(*) AS n
+  FROM pedidos
+  WHERE estado <> 'cancelado'
+  GROUP BY cliente_id
+)
+SELECT cliente_id, n
+FROM resumen
+WHERE n = (SELECT MAX(n) FROM resumen);
+```
+También puedes usar funciones de ventana (`DENSE_RANK() OVER (ORDER BY n DESC)`), que asignan rango `1` a todos los registros empatados en el máximo.
+
+### Trampas frecuentes en producción
+- **`LIMIT 1` oculta empates:** si dos clientes empatan en el máximo, `ORDER BY ... LIMIT 1` descarta arbitrariamente a uno de ellos.
+- **Filtros de negocio olvidados:** excluye registros inválidos o `estado = 'cancelado'` en el `WHERE` *antes* de agrupar.
+- **Agrupar por nombre en vez de ID:** dos clientes distintos pueden compartir el mismo `nombre`; agrupa siempre por la clave única (`cliente_id`).
+
+### Documentación oficial y referencias
+- [DuckDB Docs — WITH Clause (CTEs)](https://duckdb.org/docs/sql/query_syntax/with.html)
+- [DuckDB Docs — Window Functions & QUALIFY](https://duckdb.org/docs/sql/window_functions.html)
+- [PostgreSQL Official Docs — WITH Queries (CTEs)](https://www.postgresql.org/docs/current/queries-with.html)
+- [PostgreSQL Official Docs — Window Functions](https://www.postgresql.org/docs/current/tutorial-window.html)
