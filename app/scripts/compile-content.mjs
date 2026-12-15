@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,6 +7,8 @@ const APP_DIR = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(APP_DIR, '..');
 const CONCEPTS_DIR = path.join(REPO_ROOT, 'content', 'concepts');
 const EXERCISES_DIR = path.join(REPO_ROOT, 'content', 'exercises');
+const DATASETS_SRC_DIR = path.join(REPO_ROOT, 'content', 'datasets');
+const DATASETS_DST_DIR = path.join(APP_DIR, 'public', 'datasets');
 const OUTPUT_FILE = path.join(APP_DIR, 'src', 'content', 'generated', 'content.json');
 
 function parseScalar(raw) {
@@ -208,8 +210,18 @@ async function compile() {
     'utf8',
   );
 
+  for (const variant of ['visible', 'oculto']) {
+    const srcVariant = path.join(DATASETS_SRC_DIR, variant);
+    const dstVariant = path.join(DATASETS_DST_DIR, variant);
+    await mkdir(dstVariant, { recursive: true });
+    const csvFiles = (await readdir(srcVariant)).filter((f) => f.endsWith('.csv')).sort();
+    for (const csvName of csvFiles) {
+      await copyFile(path.join(srcVariant, csvName), path.join(dstVariant, csvName));
+    }
+  }
+
   console.log(
-    `[compile-content] ${conceptos.length} conceptos, ${ejercicios.length} ejercicios -> ${path.relative(APP_DIR, OUTPUT_FILE)}`,
+    `[compile-content] ${conceptos.length} conceptos, ${ejercicios.length} ejercicios + datasets -> ${path.relative(APP_DIR, OUTPUT_FILE)}`,
   );
 }
 

@@ -3,6 +3,7 @@ node_modules/
 app/node_modules/
 app/dist/
 app/public/compiled/
+app/public/datasets/
 
 # Python
 .venv/

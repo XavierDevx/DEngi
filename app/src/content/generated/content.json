@@ -27,10 +27,10 @@
       "prerrequisitos": [
         "s1-select-where"
       ],
-      "estado": "borrador",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "cuerpo": "Borrador de ejemplo. Un JOIN interno descarta las filas sin pareja; un LEFT JOIN las conserva."
+      "cuerpo": "Los `JOIN` combinan filas de dos o más tablas mediante una condición de emparejamiento (`ON`).\n\nPuntos críticos en ingeniería de datos:\n- `INNER JOIN` devuelve únicamente las filas con coincidencia en ambas tablas; las filas sin pareja desaparecen silenciosamente.\n- `LEFT JOIN` conserva todas las filas de la tabla izquierda y rellena con `NULL` las columnas de la tabla derecha cuando no hay coincidencia.\n- Al contar filas relacionadas tras un `LEFT JOIN`, usa `COUNT(derecha.id)` y nunca `COUNT(*)`, porque `COUNT(*)` contaría como `1` a las entidades que en realidad tienen `0` registros relacionados.\n- Evita filtrar columnas de la tabla derecha en el `WHERE` tras un `LEFT JOIN`, ya que descartaría los `NULL` y convertiría el `LEFT JOIN` en un `INNER JOIN`."
     },
     {
       "id": "s3-cte-empates",
@@ -39,10 +39,10 @@
       "prerrequisitos": [
         "s2-joins"
       ],
-      "estado": "borrador",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "cuerpo": "Borrador de ejemplo. Una CTE da nombre a un paso intermedio; un máximo puede alcanzarlo más de una fila."
+      "cuerpo": "Las Expresiones de Tabla Común (`WITH nombre AS (...)`) permiten descomponer consultas analíticas complejas en pasos legibles y reutilizables.\n\nPuntos críticos en ingeniería de datos:\n- `ORDER BY ... LIMIT 1` descarta empates arbitrariamente. Cuando el requerimiento pide todos los líderes en caso de empate, compara contra `MAX(...)` desde una CTE o usa `DENSE_RANK() OVER (ORDER BY ...) = 1`.\n- Verifica siempre los filtros de estado de negocio (por ejemplo excluir `estado = 'cancelado'`) antes de agregar.\n- Agrupa siempre por identificadores únicos (`cliente_id`) y no por atributos que pueden repetirse (`nombre`)."
     }
   ],
   "ejercicios": [
@@ -118,16 +118,16 @@
       "verificacion": "resultado",
       "orden_relevante": false,
       "pistas": [
-        "Los valores que faltan no son cadenas vacías.",
-        "Comparar con = no funciona con valores que faltan.",
-        "Usa IS NULL."
+        "Los valores faltantes en SQL son NULL, no cadenas vacías.",
+        "Comparar con = o <> frente a NULL nunca devuelve verdadero.",
+        "Filtra usando WHERE ciudad IS NULL."
       ],
-      "solucion_referencia": "SELECT id, nombre FROM clientes WHERE ciudad IS NULL",
-      "estado": "borrador",
+      "solucion_referencia": "SELECT id, nombre\nFROM clientes\nWHERE ciudad IS NULL",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "enunciado": "Lista el id y el nombre de los clientes que no tienen ciudad registrada.",
-      "explicacion": "Un valor que falta es NULL. Ninguna comparación con = o <> da verdadero con NULL, por eso hay que usar IS NULL."
+      "enunciado": "Lista el `id` y el `nombre` de todos los clientes que no tienen ciudad registrada en la tabla `clientes`.",
+      "explicacion": "En SQL, un valor ausente se almacena como `NULL`. Como cualquier comparación con `=` frente a `NULL` evalúa a `UNKNOWN`, es obligatorio utilizar `IS NULL`."
     },
     {
       "id": "s1-select-where-002",
@@ -275,16 +275,16 @@
       "verificacion": "resultado",
       "orden_relevante": false,
       "pistas": [
-        "Piensa qué clientes no tienen pedidos.",
-        "Un JOIN interno descarta esas filas.",
-        "Usa LEFT JOIN desde clientes."
+        "Existen clientes en la tabla clientes que nunca hicieron un pedido.",
+        "Un INNER JOIN elimina a los clientes sin pareja en pedidos.",
+        "Usa LEFT JOIN desde clientes y cuenta con COUNT(p.id) agrupando por c.id."
       ],
-      "solucion_referencia": "SELECT c.id, COUNT(p.id) AS pedidos\nFROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id",
-      "estado": "borrador",
+      "solucion_referencia": "SELECT c.id, COUNT(p.id) AS pedidos\nFROM clientes c\nLEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "enunciado": "Cuenta los pedidos por cliente, incluyendo los clientes que no tienen ninguno.",
-      "explicacion": "El LEFT JOIN conserva a los clientes sin pedidos, y COUNT(p.id) los cuenta como 0 porque no cuenta NULL. Con un JOIN interno esos clientes desaparecerían."
+      "enunciado": "Devuelve `id` y `pedidos` (cantidad total de pedidos) para cada cliente, incluyendo con `0` a los clientes que no registran ningún pedido.",
+      "explicacion": "`LEFT JOIN` preserva a todos los clientes aunque no tengan filas en `pedidos`, y `COUNT(p.id)` devuelve `0` cuando `p.id` es `NULL` (mientras que `COUNT(*)` devolvería `1` por error)."
     },
     {
       "id": "s3-cte-empates-001",
@@ -294,16 +294,16 @@
       "verificacion": "resultado_y_datos_ocultos",
       "orden_relevante": false,
       "pistas": [
-        "Los pedidos cancelados no cuentan.",
-        "Más de un cliente puede alcanzar el máximo.",
-        "Calcula el conteo por cliente en una CTE y compara con su máximo."
+        "Los pedidos con estado 'cancelado' deben quedar fuera del conteo.",
+        "Más de un cliente puede empatar en el máximo, así que LIMIT 1 falla.",
+        "Calcula el conteo por cliente en una CTE y filtra donde n = (SELECT MAX(n) FROM t) o usa DENSE_RANK()."
       ],
-      "solucion_referencia": "WITH t AS (\n  SELECT cliente_id, COUNT(*) AS n\n  FROM pedidos WHERE estado <> 'cancelado' GROUP BY cliente_id\n)\nSELECT cliente_id, n FROM t WHERE n = (SELECT MAX(n) FROM t)",
-      "estado": "borrador",
+      "solucion_referencia": "WITH t AS (\n  SELECT cliente_id, COUNT(*) AS n\n  FROM pedidos\n  WHERE estado <> 'cancelado'\n  GROUP BY cliente_id\n)\nSELECT cliente_id, n\nFROM t\nWHERE n = (SELECT MAX(n) FROM t)",
+      "estado": "revisado",
       "origen": "claude",
       "licencia": "propia",
-      "enunciado": "Devuelve el cliente, o los clientes, con más pedidos no cancelados, junto con esa cantidad.",
-      "explicacion": "Con LIMIT 1 se pierde a quien empata. Comparar con el máximo devuelve a todos los que lo alcanzan. Además, contar los cancelados cambiaría quién lidera."
+      "enunciado": "Devuelve `cliente_id` y `n` del cliente o los clientes con mayor cantidad de pedidos no cancelados. Si existe empate en el máximo, deben aparecer todos los empatados.",
+      "explicacion": "Usar `LIMIT 1` descarta a los clientes empatados y omitir el filtro `estado <> 'cancelado'` cambia al líder. Comparar contra el máximo calculado en una CTE (o usar `DENSE_RANK() = 1`) resuelve correctamente tanto los datos visibles como los ocultos."
     }
   ]
 }

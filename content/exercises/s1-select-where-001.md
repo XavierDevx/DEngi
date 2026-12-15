@@ -6,17 +6,19 @@ dificultad: 1
 verificacion: resultado
 orden_relevante: false
 pistas:
-  - Los valores que faltan no son cadenas vacías.
-  - Comparar con = no funciona con valores que faltan.
-  - Usa IS NULL.
+  - Los valores faltantes en SQL son NULL, no cadenas vacías.
+  - Comparar con = o <> frente a NULL nunca devuelve verdadero.
+  - Filtra usando WHERE ciudad IS NULL.
 solucion_referencia: |
-  SELECT id, nombre FROM clientes WHERE ciudad IS NULL
-estado: borrador
+  SELECT id, nombre
+  FROM clientes
+  WHERE ciudad IS NULL
+estado: revisado
 origen: claude
 licencia: propia
 ---
 ## Enunciado
-Lista el id y el nombre de los clientes que no tienen ciudad registrada.
+Lista el `id` y el `nombre` de todos los clientes que no tienen ciudad registrada en la tabla `clientes`.
 
 ## Explicación
-Un valor que falta es NULL. Ninguna comparación con = o <> da verdadero con NULL, por eso hay que usar IS NULL.
+En SQL, un valor ausente se almacena como `NULL`. Como cualquier comparación con `=` frente a `NULL` evalúa a `UNKNOWN`, es obligatorio utilizar `IS NULL`.
