@@ -1,0 +1,286 @@
+.pane {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.schemaBar {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.runBtn {
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.runBtn:hover:not(:disabled) {
+  border-color: var(--border-focus);
+}
+
+.verifyBtn {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-secondary);
+  background: color-mix(in srgb, var(--accent-secondary) 16%, transparent);
+  color: var(--accent-secondary);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.verifyBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-secondary) 24%, transparent);
+}
+
+.runBtn:disabled,
+.verifyBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dropzone {
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  padding: 0.55rem 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.dropzoneActive {
+  border-color: var(--accent-secondary);
+  background: color-mix(in srgb, var(--accent-secondary) 8%, var(--bg-canvas));
+}
+
+.fileLabel {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--accent-secondary);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.fileInput {
+  display: none;
+}
+
+.console {
+  position: relative;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-canvas);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow: hidden;
+}
+
+.consoleRunning::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand-green), var(--brand-cyan), var(--brand-purple));
+  background-size: 200% 100%;
+  animation: consoleSweep 1.2s linear infinite;
+}
+
+@keyframes consoleSweep {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 200% 0%;
+  }
+}
+
+.consolePass {
+  border-color: var(--accent-primary);
+}
+
+.consoleError {
+  border-color: var(--brand-crimson);
+}
+
+.statusPass {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--accent-primary);
+  margin: 0;
+}
+
+.statusFail {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--brand-crimson);
+  margin: 0;
+}
+
+.statusMuted {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  max-height: 240px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.table th,
+.table td {
+  padding: 0.35rem 0.55rem;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+}
+
+.nullCell {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.diffSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.diffTitle {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--brand-amber);
+}
+
+.explanationCard {
+  border: 1px solid color-mix(in srgb, var(--accent-ai) 50%, var(--border-subtle));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent-ai) 7%, var(--bg-canvas));
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.explanationTitle {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-ai);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.explanationText {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.fsrsBox {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.fsrsPrompt {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fsrsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.fsrsBtn {
+  padding: 0.52rem 0.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.fsrsAgain {
+  border-color: color-mix(in srgb, var(--brand-crimson) 55%, var(--border-subtle));
+  color: var(--brand-crimson);
+}
+
+.fsrsHard {
+  border-color: color-mix(in srgb, var(--brand-amber) 55%, var(--border-subtle));
+  color: var(--brand-amber);
+}
+
+.fsrsGood {
+  border-color: color-mix(in srgb, var(--accent-secondary) 55%, var(--border-subtle));
+  color: var(--accent-secondary);
+}
+
+.fsrsEasy {
+  border-color: color-mix(in srgb, var(--accent-primary) 55%, var(--border-subtle));
+  color: var(--accent-primary);
+}

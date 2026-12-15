@@ -28,6 +28,7 @@ import { BackupPanel } from './components/BackupPanel';
 import { ConceptDagMap } from './components/ConceptDagMap';
 import { DailySessionView, type ItemColaSesion } from './components/DailySessionView';
 import { NotesView } from './components/NotesView';
+import { SqlLabView } from './components/SqlLabView';
 import { WasmDiagnosticsView } from './components/WasmDiagnosticsView';
 import { applyTheme, getInitialTheme, subscribeThemeSync, toggleTheme, type ThemeMode } from './theme';
 import styles from './App.module.css';
@@ -54,9 +55,11 @@ function construirColaDiaria(
   estados: Map<string, EstadoItem>,
   ahora: Date,
 ): ItemColaSesion[] {
-  const preguntas = contenido.ejercicios.filter((e) => e.tipo === 'pregunta');
-  const ejerciciosPorId = new Map(preguntas.map((e) => [e.id, e]));
-  const items: ItemEstudio[] = preguntas.map((e) => ({
+  const disponibles = contenido.ejercicios.filter(
+    (e) => e.tipo === 'pregunta' || e.tipo === 'sql',
+  );
+  const ejerciciosPorId = new Map(disponibles.map((e) => [e.id, e]));
+  const items: ItemEstudio[] = disponibles.map((e) => ({
     id: e.id,
     conceptoId: e.concepto,
     tipo: e.tipo,
@@ -76,6 +79,10 @@ function construirColaDiaria(
     const ej = ejerciciosPorId.get(item.id);
     if (ej) cola.push({ ejercicio: ej, categoria: 'Repaso' });
   }
+  for (const item of sesion.ejercicios) {
+    const ej = ejerciciosPorId.get(item.id);
+    if (ej) cola.push({ ejercicio: ej, categoria: 'Ejercicio' });
+  }
   for (const item of sesion.nuevos) {
     const ej = ejerciciosPorId.get(item.id);
     if (ej) cola.push({ ejercicio: ej, categoria: 'Nuevo' });
@@ -87,11 +94,13 @@ function construirRondaExtra(
   contenido: ContenidoCompilado,
   estados: Map<string, EstadoItem>,
 ): ItemColaSesion[] {
-  const preguntas = contenido.ejercicios.filter((e) => e.tipo === 'pregunta');
+  const disponibles = contenido.ejercicios.filter(
+    (e) => e.tipo === 'pregunta' || e.tipo === 'sql',
+  );
   const noVistas: EjercicioContenido[] = [];
   const vistas: EjercicioContenido[] = [];
 
-  for (const ej of preguntas) {
+  for (const ej of disponibles) {
     if (!estados.has(ej.id)) {
       noVistas.push(ej);
     } else {
@@ -216,12 +225,17 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
     const mapa = new Map<string, number>();
     for (const concepto of contenido.conceptos) {
       const ids = contenido.ejercicios
-        .filter((e) => e.concepto === concepto.id && e.tipo === 'pregunta')
+        .filter((e) => e.concepto === concepto.id && (e.tipo === 'pregunta' || e.tipo === 'sql'))
         .map((e) => e.id);
       mapa.set(concepto.id, dominioConcepto(ids, estados, ahora));
     }
     return mapa;
   }, [contenido.conceptos, contenido.ejercicios, estados]);
+
+  const ejerciciosSqlPublicados = useMemo(
+    () => contenido.ejercicios.filter((e) => e.tipo === 'sql'),
+    [contenido.ejercicios],
+  );
 
   const racha = useMemo(() => actualizarRacha(meta.fechasSesion, new Date()), [meta.fechasSesion]);
 
@@ -366,6 +380,15 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
               onIrAlMapa={() => setActiveView('mapa')}
             />
           ))}
+
+        {activeView === 'sql' && (
+          <SqlLabView
+            ejerciciosSql={ejerciciosSqlPublicados}
+            conceptosPorId={conceptosPorId}
+            dominiosPorConcepto={dominiosPorConcepto}
+            onCalificar={handleCalificar}
+          />
+        )}
 
         {activeView === 'mapa' && (
           <ConceptDagMap

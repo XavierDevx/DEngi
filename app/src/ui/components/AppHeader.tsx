@@ -2,7 +2,7 @@ import { BrandLogo } from './BrandLogo';
 import type { ThemeMode } from '../theme';
 import styles from './AppHeader.module.css';
 
-export type AppView = 'sesion' | 'mapa' | 'apuntes' | 'diagnostico';
+export type AppView = 'sesion' | 'sql' | 'mapa' | 'apuntes' | 'diagnostico';
 
 export interface AppHeaderProps {
   activeView: AppView;
@@ -16,6 +16,7 @@ export interface AppHeaderProps {
 
 const TABS: Array<{ id: AppView; label: string }> = [
   { id: 'sesion', label: 'Sesión de Hoy' },
+  { id: 'sql', label: 'SQL Lab' },
   { id: 'mapa', label: 'Mapa DAG' },
   { id: 'apuntes', label: 'Apuntes' },
   { id: 'diagnostico', label: 'Diagnóstico' },

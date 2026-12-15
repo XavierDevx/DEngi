@@ -9,7 +9,7 @@ interface DuckDbSession {
 
 let cachedSession: DuckDbSession | null = null;
 
-async function ensureDuckDb(): Promise<{ session: DuckDbSession; initMs: number }> {
+export async function ensureDuckDb(): Promise<{ session: DuckDbSession; initMs: number }> {
   if (cachedSession) {
     return { session: cachedSession, initMs: 0 };
   }

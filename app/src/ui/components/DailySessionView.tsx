@@ -3,11 +3,12 @@ import type { ConceptoContenido, EjercicioContenido } from '../../content';
 import type { Calificacion } from '../../domain';
 import { getStackBadge } from '../stackBadge';
 import { HintPanel } from './HintPanel';
+import { SqlExercisePane } from './SqlExercisePane';
 import styles from './DailySessionView.module.css';
 
 export interface ItemColaSesion {
   ejercicio: EjercicioContenido;
-  categoria: 'Repaso' | 'Nuevo' | 'Práctica extra';
+  categoria: 'Repaso' | 'Ejercicio' | 'Nuevo' | 'Práctica extra';
 }
 
 export interface DailySessionViewProps {
@@ -204,7 +205,7 @@ export function DailySessionView({
 
           <div className={styles.promptBlock}>
             <div className={styles.promptMeta}>
-              <span>PREGUNTA CONCEPTUAL</span>
+              <span>{ejercicio.tipo === 'sql' ? 'EJERCICIO SQL' : 'PREGUNTA CONCEPTUAL'}</span>
               <span>Dificultad {ejercicio.dificultad}/5</span>
             </div>
             <p className={styles.promptText}>{ejercicio.enunciado}</p>
@@ -240,6 +241,14 @@ export function DailySessionView({
           </div>
         </section>
 
+        {ejercicio.tipo === 'sql' ? (
+          <SqlExercisePane
+            ejercicio={ejercicio}
+            onCalificar={async (nota) => {
+              await handleCalificar(nota);
+            }}
+          />
+        ) : (
         <section className={styles.pane} aria-label="Opciones de respuesta y calificación FSRS">
           <div className={styles.optionsList} role="radiogroup" aria-label="Opciones de respuesta">
             {opciones.map((opcion, idx) => {
@@ -315,6 +324,7 @@ export function DailySessionView({
             </>
           )}
         </section>
+        )}
       </div>
     </div>
   );
