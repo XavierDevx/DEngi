@@ -189,12 +189,20 @@
       "casos": [
         {
           "args": [
-            "[{\"id\": 1",
-            "\"ciudad\": \" Santiago \"}",
-            "{\"id\": 2",
-            "\"ciudad\": None}",
-            "{\"id\": 3",
-            "\"ciudad\": \"  \"}]"
+            [
+              {
+                "id": 1,
+                "ciudad": " Santiago "
+              },
+              {
+                "id": 2,
+                "ciudad": null
+              },
+              {
+                "id": 3,
+                "ciudad": "  "
+              }
+            ]
           ],
           "esperado": [
             {

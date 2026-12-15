@@ -9,7 +9,7 @@ codigo_inicial: |
       # Filtra registros sin ciudad válida y normaliza espacios y minúsculas
       ...
 casos:
-  - args: [[{"id": 1, "ciudad": " Santiago "}, {"id": 2, "ciudad": None}, {"id": 3, "ciudad": "  "}]]
+  - args: [[{"id": 1, "ciudad": " Santiago "}, {"id": 2, "ciudad": null}, {"id": 3, "ciudad": "  "}]]
     esperado: [{"id": 1, "ciudad": "santiago"}]
 casos_ocultos:
   - args: [[]]
