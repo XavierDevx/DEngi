@@ -4,6 +4,7 @@ import type { Calificacion } from '../../domain';
 import { getStackBadge } from '../stackBadge';
 import { HintPanel } from './HintPanel';
 import { MarkdownText } from './MarkdownText';
+import { PythonExercisePane } from './PythonExercisePane';
 import { SqlExercisePane } from './SqlExercisePane';
 import { SqlSchemaDiagram } from './SqlSchemaDiagram';
 import styles from './DailySessionView.module.css';
@@ -209,7 +210,13 @@ export function DailySessionView({
 
           <div className={styles.promptBlock}>
             <div className={styles.promptMeta}>
-              <span>{ejercicio.tipo === 'sql' ? 'EJERCICIO SQL' : 'PREGUNTA CONCEPTUAL'}</span>
+              <span>
+                {ejercicio.tipo === 'sql'
+                  ? 'EJERCICIO SQL'
+                  : ejercicio.tipo === 'python'
+                    ? 'EJERCICIO PYTHON'
+                    : 'PREGUNTA CONCEPTUAL'}
+              </span>
               <span>Dificultad {ejercicio.dificultad}/5</span>
             </div>
             <p className={styles.promptText}>{ejercicio.enunciado}</p>
@@ -249,6 +256,13 @@ export function DailySessionView({
 
         {ejercicio.tipo === 'sql' ? (
           <SqlExercisePane
+            ejercicio={ejercicio}
+            onCalificar={async (nota) => {
+              await handleCalificar(nota);
+            }}
+          />
+        ) : ejercicio.tipo === 'python' ? (
+          <PythonExercisePane
             ejercicio={ejercicio}
             onCalificar={async (nota) => {
               await handleCalificar(nota);

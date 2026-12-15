@@ -23,11 +23,14 @@ import {
   type MetadatosUsuario,
   type RegistroApunte,
 } from '../storage';
+import { AppFooter } from './components/AppFooter';
 import { AppHeader, type AppView } from './components/AppHeader';
 import { BackupPanel } from './components/BackupPanel';
 import { ConceptDagMap } from './components/ConceptDagMap';
 import { DailySessionView, type ItemColaSesion } from './components/DailySessionView';
+import { GlossaryView } from './components/GlossaryView';
 import { NotesView } from './components/NotesView';
+import { PythonLabView } from './components/PythonLabView';
 import { SqlLabView } from './components/SqlLabView';
 import { WasmDiagnosticsView } from './components/WasmDiagnosticsView';
 import { applyTheme, getInitialTheme, subscribeThemeSync, toggleTheme, type ThemeMode } from './theme';
@@ -56,7 +59,7 @@ function construirColaDiaria(
   ahora: Date,
 ): ItemColaSesion[] {
   const disponibles = contenido.ejercicios.filter(
-    (e) => e.tipo === 'pregunta' || e.tipo === 'sql',
+    (e) => e.tipo === 'pregunta' || e.tipo === 'sql' || e.tipo === 'python',
   );
   const ejerciciosPorId = new Map(disponibles.map((e) => [e.id, e]));
   const items: ItemEstudio[] = disponibles.map((e) => ({
@@ -95,7 +98,7 @@ function construirRondaExtra(
   estados: Map<string, EstadoItem>,
 ): ItemColaSesion[] {
   const disponibles = contenido.ejercicios.filter(
-    (e) => e.tipo === 'pregunta' || e.tipo === 'sql',
+    (e) => e.tipo === 'pregunta' || e.tipo === 'sql' || e.tipo === 'python',
   );
   const noVistas: EjercicioContenido[] = [];
   const vistas: EjercicioContenido[] = [];
@@ -225,7 +228,7 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
     const mapa = new Map<string, number>();
     for (const concepto of contenido.conceptos) {
       const ids = contenido.ejercicios
-        .filter((e) => e.concepto === concepto.id && (e.tipo === 'pregunta' || e.tipo === 'sql'))
+        .filter((e) => e.concepto === concepto.id)
         .map((e) => e.id);
       mapa.set(concepto.id, dominioConcepto(ids, estados, ahora));
     }
@@ -234,6 +237,11 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
 
   const ejerciciosSqlPublicados = useMemo(
     () => contenido.ejercicios.filter((e) => e.tipo === 'sql'),
+    [contenido.ejercicios],
+  );
+
+  const ejerciciosPythonPublicados = useMemo(
+    () => contenido.ejercicios.filter((e) => e.tipo === 'python'),
     [contenido.ejercicios],
   );
 
@@ -390,6 +398,15 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
           />
         )}
 
+        {activeView === 'python' && (
+          <PythonLabView
+            ejerciciosPython={ejerciciosPythonPublicados}
+            conceptosPorId={conceptosPorId}
+            dominiosPorConcepto={dominiosPorConcepto}
+            onCalificar={handleCalificar}
+          />
+        )}
+
         {activeView === 'mapa' && (
           <ConceptDagMap
             conceptos={contenido.conceptos}
@@ -399,6 +416,8 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
           />
         )}
 
+        {activeView === 'glosario' && <GlossaryView />}
+
         {activeView === 'apuntes' && (
           <NotesView
             conceptos={contenido.conceptos}
@@ -407,6 +426,8 @@ export function App({ engines, contenidoInicial, initialView }: AppProps) {
           />
         )}
       </main>
+
+      <AppFooter />
     </div>
   );
 }
